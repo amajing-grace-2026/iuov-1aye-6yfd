@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lisensi &amp; Atribusi · Amajing Pembersih Suara</title>
+<meta name="theme-color" content="#0B1F3A">
+<link rel="icon" href="../ikon/ikon.svg" type="image/svg+xml">
+<style>
+  :root{--bg:#f5f6f8;--panel:#fff;--ink:#1b1f27;--muted:#6b7280;--line:#e3e6eb;--accent:#0057B8;--soft:#eaf2fc}
+  @media (prefers-color-scheme: dark){:root{--bg:#111418;--panel:#1a1e24;--ink:#e7e9ee;--muted:#9aa3b2;--line:#2a3039;--accent:#5AA9FF;--soft:#1f2838}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--accent);font-weight:600;text-decoration:none;overflow-wrap:anywhere}
+  a:hover{text-decoration:underline}
+  .top{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 20px}
+  main{max-width:900px;margin:0 auto;padding:24px 20px 10px}
+  h1{font-size:24px;margin:0 0 6px}
+  h2{font-size:17px;margin:28px 0 10px}
+  .sub{color:var(--muted);margin:0 0 18px}
+  .lib{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+  .lib h3{margin:0 0 4px;font-size:16px}
+  .lib .lic{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--accent);border:1px solid var(--line);margin-left:6px;vertical-align:2px}
+  .lib p{margin:4px 0}
+  code{font:13px Consolas,monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+  .note{background:var(--soft);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:10px 14px;margin:14px 0}
+  .foot{margin-top:30px;padding:18px 16px 22px;text-align:center;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+  .foot .dot{margin:0 8px}
+  .foot a.support{color:#D97706}
+  @media (max-width:600px){ main{padding:18px 14px 6px} .lib{padding:12px 13px}
+    .foot a,.top a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px} .foot .dot{margin:0 2px} }
+</style>
+</head>
+<body>
+<div class="top"><a href="../">← Kembali ke aplikasi</a></div>
+<main>
+  <h1>Lisensi &amp; Atribusi</h1>
+  <p class="sub">Amajing Pembersih Suara dibuat oleh Amajing Labs. Mesin pembersih suara (filter, pengurang noise, penekan dengkuran) ditulis sendiri oleh Amajing Labs. Aplikasi ini memakai satu komponen open source berikut. Terima kasih kepada pembuatnya.</p>
+
+  <h2>Audio</h2>
+  <div class="lib">
+    <h3>lamejs (port JavaScript dari LAME 3.98) <span class="lic">LGPL-3.0</span></h3>
+    <p>File terpisah: <code>lib/lame.min.js</code> (encoder MP3, dipakai saat Kakak menekan "Unduh MP3"). Dipakai tanpa perubahan dan bisa diganti dengan versi lain oleh pengguna.</p>
+    <p>Kode sumber: <a href="https://github.com/zhuker/lamejs" target="_blank" rel="noopener">github.com/zhuker/lamejs</a> · proyek LAME: <a href="https://lame.sourceforge.io" target="_blank" rel="noopener">lame.sourceforge.io</a></p>
+    <p>Teks lisensi: <a href="teks/LGPL-3.0.txt">LGPL-3.0</a> · <a href="teks/GPL-3.0.txt">GPL-3.0</a> · <a href="teks/lamejs-LICENSE.txt">catatan lisensi lamejs</a></p>
+  </div>
+
+  <div class="note">Komponen berlisensi LGPL disertakan sebagai file terpisah di folder <code>lib/</code> dan tidak diubah, sehingga bisa diganti dengan versi lain. Komponen open source disediakan oleh pembuatnya "apa adanya" (as is), tanpa jaminan, sesuai isi lisensinya.</div>
+</main>
+<footer class="foot">
+  Dibuat oleh <strong>Amajing Labs</strong>
+  <span class="dot">·</span>
+  <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">☕ Dukung di Saweria</a>
+  <span class="dot">·</span>
+  <a href="../">Buka Pembersih Suara</a>
+</footer>
+</body>
+</html>

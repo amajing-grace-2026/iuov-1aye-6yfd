@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Amajing Pembersih Suara</title>
+<meta name="description" content="Kurangi desis, dengung, dan dengkuran di rekaman audio. Diproses di perangkat sendiri, file tidak di-upload.">
+<meta name="theme-color" content="#0B1F3A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon/ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikon/ikon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <img src="ikon/ikon.svg" alt="" width="36" height="36">
+  <div>
+    <h1>Amajing Pembersih Suara</h1>
+    <p class="sub">Kurangi desis, dengung, dan dengkuran di rekaman Kakak.</p>
+  </div>
+</header>
+
+<main>
+  <p class="privasi">🔒 Semua proses berjalan di perangkat Kakak. File tidak di-upload ke mana pun dan aplikasi tetap bisa dipakai offline setelah dibuka sekali.</p>
+
+  <!-- 1. Pilih file -->
+  <section class="card" id="kartu-file">
+    <h2><span class="no">1</span> Pilih rekaman</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.oga,.opus,.aac,.flac">
+      <span class="drop-ikon" aria-hidden="true">🎙️</span>
+      <span class="drop-teks"><b>Ketuk untuk pilih file audio</b><br>atau seret file ke sini (MP3, WAV, M4A, OGG)</span>
+    </label>
+
+    <div id="info" hidden>
+      <div class="info-baris">
+        <div class="info-nama" id="info-nama"></div>
+        <button type="button" class="btn-kecil" id="ganti">Ganti file</button>
+      </div>
+      <div class="info-meta" id="info-meta"></div>
+      <div class="wave-wrap">
+        <canvas id="wave" aria-label="Gambar gelombang suara"></canvas>
+      </div>
+      <p class="hint" id="wave-hint">Ketuk gelombang untuk pindah posisi putar.</p>
+    </div>
+    <div class="progress" id="prog-siap" hidden><div class="bar"><i></i></div><span class="ptext"></span></div>
+    <p class="pesan" id="pesan-file" hidden></p>
+  </section>
+
+  <!-- 2. Pengaturan -->
+  <section class="card" id="kartu-atur" hidden>
+    <h2><span class="no">2</span> Atur pembersihan</h2>
+
+    <div class="field">
+      <label for="kekuatan" class="lbl">Kekuatan: <b id="kekuatan-teks">Sedang</b></label>
+      <input type="range" id="kekuatan" min="0" max="2" step="1" value="1">
+      <div class="skala"><span>Ringan</span><span>Sedang</span><span>Kuat</span></div>
+      <p class="hint" id="kekuatan-ket"></p>
+    </div>
+
+    <fieldset class="field">
+      <legend class="lbl">Contoh noise</legend>
+      <label class="opsi"><input type="radio" name="profil" value="auto" checked> <span><b>Otomatis</b> — diambil dari bagian paling senyap</span></label>
+      <label class="opsi"><input type="radio" name="profil" value="manual"> <span><b>Pilih sendiri</b> — geser di gelombang pada bagian yang isinya noise saja</span></label>
+      <div id="pilihan-noise" class="pilihan" hidden>
+        <span id="pilihan-teks">Belum ada bagian yang dipilih. Geser jari/mouse di gelombang (minimal ±0,5 detik).</span>
+        <button type="button" class="btn-kecil" id="hapus-pilihan" hidden>Hapus pilihan</button>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label class="saklar"><input type="checkbox" id="opt-dengung" checked> <span><b>Hilangkan dengung listrik 50 Hz</b><br><small>Untuk bunyi "nging/hmm" dari kabel, charger, atau lampu.</small></span></label>
+      <label class="saklar"><input type="checkbox" id="opt-dengkur"> <span><b>Kurangi dengkuran</b><br><small>Menekan bunyi dengkur berfrekuensi rendah yang berulang. Dengkuran biasanya hanya berkurang, tidak hilang total. Kalau dengkuran bertumpuk dengan suara bicara, bagian itu sengaja tidak banyak diubah supaya suara tetap jelas.</small></span></label>
+      <label class="saklar"><input type="checkbox" id="opt-normal" checked> <span><b>Ratakan volume akhir</b><br><small>Puncak suara disetel ke −1 dBFS supaya hasil tidak terlalu pelan.</small></span></label>
+      <p class="hint">Bunyi sangat rendah di bawah ±80 Hz (gemuruh, getaran meja) selalu dikurangi.</p>
+    </div>
+
+    <button type="button" class="btn-utama" id="proses">Bersihkan suara</button>
+    <div class="progress" id="prog-proses" hidden><div class="bar"><i></i></div><span class="ptext"></span></div>
+    <p class="pesan" id="pesan-proses" hidden></p>
+  </section>
+
+  <!-- 3. Bandingkan & unduh -->
+  <section class="card" id="kartu-hasil" hidden>
+    <h2><span class="no">3</span> Bandingkan &amp; unduh</h2>
+    <p class="pesan info" id="berubah" hidden>Pengaturan berubah. Tekan <b>Bersihkan suara</b> lagi untuk menerapkan.</p>
+    <div class="ab" role="group" aria-label="Pilih yang diputar">
+      <button type="button" class="ab-btn" id="ab-asli" aria-pressed="false">Asli</button>
+      <button type="button" class="ab-btn aktif" id="ab-hasil" aria-pressed="true">Hasil</button>
+    </div>
+    <div class="player">
+      <button type="button" class="play" id="play" aria-label="Putar">▶</button>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi putar">
+      <span class="waktu" id="waktu">0:00 / 0:00</span>
+    </div>
+    <p class="hint">Ganti Asli/Hasil saat sedang diputar — posisinya tetap sama, jadi perbedaannya mudah didengar.</p>
+    <p class="ringkas" id="ringkas"></p>
+    <div class="unduh">
+      <button type="button" class="btn-utama" id="unduh-wav">Unduh WAV</button>
+      <button type="button" class="btn-dua" id="unduh-mp3">Unduh MP3</button>
+    </div>
+    <div class="progress" id="prog-mp3" hidden><div class="bar"><i></i></div><span class="ptext"></span></div>
+    <p class="pesan" id="pesan-hasil" hidden></p>
+  </section>
+
+  <details class="card tips">
+    <summary>Tips supaya hasilnya bagus</summary>
+    <ul>
+      <li>Mulai dari <b>Sedang</b>. Kalau suara jadi "berkumur" atau seperti di dalam kaleng, turunkan ke <b>Ringan</b>.</li>
+      <li>Kalau noise-nya hanya muncul di sebagian rekaman, pakai <b>Pilih sendiri</b> dan tandai bagian yang hanya berisi noise itu.</li>
+      <li>Noise yang terus-menerus (desis, kipas, AC, dengung) paling mudah dikurangi. Suara yang berubah-ubah (orang lain bicara, musik, klakson) tidak bisa dibedakan dari suara utama.</li>
+      <li>Rekaman lebih dari 12 menit diproses mono dengan kualitas lebih rendah (22 atau 16 kHz) supaya memori HP cukup. Untuk rekaman sangat panjang, potong dulu jadi beberapa bagian kalau HP terasa berat.</li>
+    </ul>
+  </details>
+</main>
+
+<footer class="foot">
+  <strong>Amajing Labs</strong>
+  <span class="dot">·</span>
+  <!-- TODO: ganti "#" dengan link Form feedback resmi kalau sudah ada (lihat kantor/pengetahuan/brand.md) -->
+  <!--      saat diganti, tambahkan juga target="_blank" rel="noopener" -->
+  <a href="#" id="link-masukan">💬 Kirim masukan</a>
+  <span class="dot">·</span>
+  <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">☕ Dukung di Saweria</a>
+  <span class="dot">·</span>
+  <a href="lisensi/">Lisensi</a>
+  <button type="button" class="btn-pasang" id="pasang" hidden>Pasang aplikasi</button>
+</footer>
+
+<audio id="audio-asli" preload="metadata"></audio>
+<audio id="audio-hasil" preload="auto"></audio>
+
+<script src="dsp.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
