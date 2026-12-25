@@ -352,8 +352,8 @@
     var pot = ((pt ? pt.b - pt.a : H.nStem) - H.n) / R.sr; if (H.simpan.length > 1) k.push('Jeda dipotong ' + ang(pot) + ' detik, durasi jadi ' + wkt(H.n / R.sr) + '.');
     if (!isFinite(R.dbtp)) k.push('Rekaman ini senyap, tidak ada suara yang bisa dibersihkan.');
     else if (bukan) k.push('AI hampir tidak menemukan suara orang di rekaman ini. Kalau isinya musik atau suara lain, mesin Klasik lebih cocok.');
-    else if (P.lufs != null && isFinite(H.lufs) && H.lufs < P.lufs - 1) k.push(H.dbtp > -2 ? 'Beda bagian keras dan pelan terlalu jauh, jadi volumenya ditahan supaya suara tidak pecah.' : 'Rekaman terlalu pelan, jadi volumenya tidak dinaikkan penuh supaya noise tidak ikut keras.');
-    if (titipan) k.push('Penyimpanan perangkat penuh, jadi mesin AI tidak tersimpan dan perlu diunduh lagi lain kali.');
+    else if (P.lufs != null && !(H.lufs >= P.lufs - 1)) k.push(H.dbtp > -2 ? 'Beda bagian keras dan pelan terlalu jauh, jadi volumenya ditahan supaya suara tidak pecah.' : 'Rekaman terlalu pelan, jadi volumenya tidak dinaikkan penuh supaya noise tidak ikut keras.');
+    if (titipan) k.push('Penyimpanan perangkat penuh atau diblokir browser, jadi mesin AI tidak tersimpan dan perlu diunduh lagi lain kali.');
     if (cobaAktif) k.push('Angka ini untuk contoh 15 detik.');
     if (!kosong) k.push(l <= -0.5 ? 'Noise terdengar lebih jelas karena beda bagian keras dan pelan mengecil' + (terpakai && terpakai.komp ? '. Turunkan Ratakan keras-pelan atau naikkan Kekuatan.' : ', bukan karena ada noise baru. Naikkan Kekuatan untuk meredamnya.') : 'Noise latar dihitung dari bagian paling senyap dibanding bagian paling keras.');
     $('ulang-klasik').hidden = !bukan;

@@ -110,6 +110,7 @@ main{width:100%;max-width:1120px;margin:0 auto;padding:16px 12px 24px;flex:1}
 #antre-tutup{width:100%;margin-top:10px}
 .tips a{color:var(--biru);font-weight:600}
 .tips .ket{margin-bottom:14px}
+.tips .ket a{display:inline-flex;align-items:center;min-height:44px}
 .kanvas-wrap{position:relative;margin-top:10px;border-radius:12px;overflow:hidden;background:rgba(3,10,22,.5)}
 #kanvas{display:block;width:100%;height:150px;touch-action:pan-y;cursor:pointer}
 .ada-hasil #kanvas{height:230px}
