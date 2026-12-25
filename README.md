@@ -22,6 +22,9 @@ Tidak ada upload, akun, atau analytics. Mesin AI (23,5 MB) diunduh sekali dari s
 - Hasil antrean hilang kalau aplikasi ditutup; ZIP maksimal 4 GB.
 - 15–30 menit diproses mono; lebih dari 30 menit mono 24 kHz.
 
+## Link Form masukan
+Isi `LINK_MASUKAN` di [tautan.js](tautan.js) (satu-satunya tempat, harus `https://`). Selama kosong, tautan "Kirim masukan" tersembunyi di halaman utama dan panduan.
+
 ## Pembaruan versi
 Naikkan `CACHE` di `sw.js` setiap ada berkas berubah. Ganti `CACHE_AI` (`mesin-ai.js`) dan `AI` (`sw.js`) hanya kalau isi folder `ai/` berubah.
 

@@ -98,12 +98,14 @@
       var dur = wav ? wav.n / wav.sr : info && info.durasi || durasiTahu || await durasiMeta(file) || file.size * 8 / 128000;
       plan = { sr: dur > M30 ? 24000 : 48000, mono: dur > M15 };
       if (b.batal) return;
+      var sekaligus = function () { // didekode browser sekaligus; kalau trek suaranya saja gagal, coba berkas utuh
+        return sumber === file ? biasa(file, plan, b) : biasa(sumber, plan, b).catch(function (e) { if (b.batal || galatMemori(e)) throw e; video = null; return biasa(file, plan, b); });
+      };
       if (wav) b.w.postMessage({ t: 'buka', file: file, wav: wav, plan: plan });
-      else if (mp3 && dur > 180) {
-        b.ulang = function (g) { b.ulang = null; if (/memory|alloc/i.test(g.pesan)) b.tolak(new Error(g.pesan)); else biasa(file, plan, b).catch(b.tolak); };
-        b.w.postMessage({ t: 'buka', file: file, plan: plan });
-      } else if (sumber !== file) await biasa(sumber, plan, b).catch(function (e) { if (b.batal || galatMemori(e)) throw e; video = null; return biasa(file, plan, b); });
-      else await biasa(file, plan, b);
+      else if ((mp3 || sumber !== file) && dur > 180) { // panjang: didekode bertahap di pekerja supaya hemat memori
+        b.ulang = function (g) { b.ulang = null; if (/memory|alloc/i.test(g.pesan)) b.tolak(new Error(g.pesan)); else sekaligus().catch(b.tolak); };
+        b.w.postMessage({ t: 'buka', file: sumber, adts: !mp3, plan: plan });
+      } else await sekaligus();
       var m = await siap; if (b.batal) return;
       if (video) { video.awal = VIDEO.awalNyata ? VIDEO.awalNyata(info, m.n / m.sr) : info.audio.awal; try { video.kodek = await VIDEO.bisaTulis(m.nch) || null; } catch (e) { video.kodek = null; } if (b.batal) return; }
       buka = null; terpasang(file, b.w, m, video);
@@ -155,10 +157,10 @@
     b.w.postMessage({ t: 'muat', blob: new Blob([AKHIR.kepalaWav(ab.sampleRate, nc, 16, n)].concat(bagian)), sr: ab.sampleRate, nch: nc, n: n });
   }
   function terpasang(file, w, m, video) {
-    if (!jalan && !memulihkan) antre = null; // satu rekaman baru menggantikan daftar
+    if (!jalan && !memulihkan) { antre = null; layar = 'studio'; } // satu rekaman baru menggantikan daftar
     if (pekerja) pekerja.terminate(); clearTimeout(jamAtur); kerja('kerja-proses', null); // sisa "Menerapkan" milik rekaman lama
     pekerja = w; w.onmessage = dariPekerja; w.onerror = function (e) { if (e.preventDefault) e.preventDefault(); gagal('Terjadi kesalahan saat memproses. ' + MEMORI); };
-    R = m; R.nama = file.name; R.tipe = file.type || ''; R.video = video || null; H = null; potong = null; modePotong = false; kunciStem = ''; cobaAktif = false; menerapkan = false; pilihan = null; isiContoh(); P = Object.assign({}, P);
+    R = m; R.nama = file.name; R.tipe = file.type || ''; R.video = video || null; H = null; potong = null; modePotong = false; kunciStem = ''; cobaAktif = false; menerapkan = false; pilihan = null; simpanan = {}; siapBagi = null; isiContoh(); P = Object.assign({}, P);
     pm.pasangAsli({ blob: m.blob, sr: m.sr, nch: m.nch, n: m.n });
     tampil = { a: 0, n: m.n, spek: false, versi: tampil.versi + 1, puncakA: m.puncak, puncakH: null, spekA: null, spekH: null };
     var d = m.n / m.sr;
@@ -247,7 +249,7 @@
         x.onerror = function (e) { if (e.preventDefault) e.preventDefault(); rusak(x, e.message || 'worker'); };
         x.onmessage = function (ev) {
           var m = ev.data; if (tamat || no !== noProses) return;
-          if (m.t === 'siap') { if (!t0) { t0 = performance.now(); mulaiHitung(); } beri(x); }
+          if (m.t === 'siap') { if (!t0) { t0 = performance.now(); mulaiHitung(); } x.siap = true; beri(x); }
           else if (m.t === 'segmen') {
             pekerja.postMessage({ t: 'stemBagian', k: x.g.k, ch: x.g.ch, data: m.data }, [m.data.buffer]); beres++;
             kerja('kerja-proses', beres / total, 'AI membersihkan suara\u2026 ' + Math.round(beres / total * 100) + '%', sisaWaktu(beres / total));
@@ -256,8 +258,8 @@
         };
         x.postMessage({ t: 'mulai', berkas: titipan });
       }
-      // satu pekerja gagal (mis. memori): kembalikan tugasnya dan lanjut dengan sisa pekerja
-      function rusak(x, p) { if (tamat) return; x.terminate(); w = w.filter(function (y) { return y !== x; }); if (x.g) antre.unshift(x.g); if (w.length && x.g) return; if (!w.length && tutup()) tidak(new Error(p)); }
+      // satu pekerja gagal (mis. memori): kembalikan tugasnya dan lanjut dengan sisa pekerja, termasuk yang sudah menganggur
+      function rusak(x, p) { if (tamat || w.indexOf(x) < 0) return; x.terminate(); w = w.filter(function (y) { return y !== x; }); if (x.g) antre.unshift(x.g); var l = w.filter(function (y) { return y.siap && !y.g; })[0]; if (l) beri(l); if (!w.length && tutup()) tidak(new Error(p)); }
       for (k = 0; k < jum; k++) buat();
     });
   }
@@ -305,7 +307,9 @@
   }
   $('bersihkan').addEventListener('click', function () { if (layar === 'antre') jalankanAntre(); else proses(false); });
   $('coba').addEventListener('click', function () { proses(true); });
-  $('pakai-klasik').addEventListener('click', function () { $('mesin').value = 'klasik'; $('detail').open = true; $('pakai-klasik').hidden = true; pesan('pesan-proses', ''); segarkan(); proses(false); });
+  function ulangKlasik(coba) { $('mesin').value = 'klasik'; $('k-contoh').value = 'auto'; $('detail').open = true; $('pakai-klasik').hidden = true; pesan('pesan-proses', ''); segarkan(); proses(coba); }
+  $('pakai-klasik').addEventListener('click', function () { ulangKlasik(false); });
+  $('ulang-klasik').addEventListener('click', function () { if (!sibuk && !menerapkan) ulangKlasik(cobaAktif); });
   $('batal-proses').addEventListener('click', function () {
     var saat = sibuk; noProses++; noEkspor++; if (batalProses) { batalProses(); batalProses = null; }
     if (menerapkan && saat !== 'proses' && H && terpakai) { P = Object.assign({}, terpakai); if (!cobaAktif) potong = terpakai.potong; isiAtur(); aturPemutar(); }
@@ -331,7 +335,7 @@
     tampil.versi++; tampil.puncakH = m.puncak; tampil.spekH = null;
     if (tampil.a !== m.mulai || tampil.n !== m.nStem) { tampil.a = m.mulai; tampil.n = m.nStem; tampil.puncakA = null; tampil.spekA = null; }
     mintaGambar(); laporan(); segarkan();
-    if (baru && !jalan) { var k = $('panggung').getBoundingClientRect(); if (k.top < 0 || k.top > innerHeight * 0.6) window.scrollTo({ top: Math.max(0, k.top + scrollY - 12), behavior: 'smooth' }); }
+    if (baru && !jalan) { var k = $('panggung').getBoundingClientRect(); if (k.top < 0 || k.top > innerHeight * 0.6) window.scrollTo({ top: Math.max(0, k.top + scrollY - 12), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
     if (baru) kabar('hasil');
   }
   function laporan() {
@@ -339,16 +343,20 @@
     // untuk contoh 15 detik, angka "sebelum" milik seluruh rekaman tidak sebanding: tampilkan hasilnya saja
     var pecah = function (id, a, b, sat) { $(id).textContent = (cobaAktif || a == null ? '' : L(a) + ' \u2192 ') + L(b) + ' ' + sat; };
     var pt = terpakai && terpakai.potong; pecah('r-lufs', pt ? H.lufsA : R.lufs, H.lufs, 'LUFS'); pecah('r-tp', pt ? null : R.dbtp, H.dbtp, 'dBTP');
-    $('r-latar').textContent = !isFinite(R.dbtp) ? 'senyap' : H.latar == null ? 'terlalu pendek diukur' : H.latar > 60 ? 'turun lebih dari 60 dB' : H.latar >= 0.5 ? 'turun ' + ang(H.latar, 0) + ' dB' : H.latar <= -0.5 ? 'naik ' + ang(-H.latar, 0) + ' dB' : 'tidak berubah';
+    // angka hanya ditampilkan kalau bermakna: ada suara orang, ada sela tanpa ucapan, dan rekaman asli memang punya noise
+    var ai = kunciStem === 'ai', bukan = ai && isFinite(R.lufs) && !(R.lufs - H.acuan <= 20), l = H.latar;
+    var kosong = !isFinite(R.dbtp) ? 'senyap' : l == null ? 'terlalu pendek diukur' : bukan ? 'tidak bisa diukur' : ai && H.sela < 0.1 ? 'tidak ada jeda untuk diukur' : H.jarak >= 35 && l < 3 ? 'sudah senyap dari awal' : '';
+    $('r-latar').textContent = kosong || (l > 60 ? 'turun lebih dari 60 dB' : l >= 0.5 ? 'turun ' + ang(l, 0) + ' dB' : l <= -0.5 ? 'naik ' + ang(-l, 0) + ' dB' : 'tidak berubah');
     var k = []; if (H.dengung) k.push('Dengung listrik ' + H.dengung + ' Hz diredam.');
     if (pt) k.push('Dipotong dari ' + wktd(pt.a / R.sr) + ' sampai ' + wktd(pt.b / R.sr) + '.');
     var pot = ((pt ? pt.b - pt.a : H.nStem) - H.n) / R.sr; if (H.simpan.length > 1) k.push('Jeda dipotong ' + ang(pot) + ' detik, durasi jadi ' + wkt(H.n / R.sr) + '.');
     if (!isFinite(R.dbtp)) k.push('Rekaman ini senyap, tidak ada suara yang bisa dibersihkan.');
-    else if (kunciStem === 'ai' && isFinite(R.lufs) && !(R.lufs - H.acuan <= 20)) k.push('AI hampir tidak menemukan suara orang di rekaman ini. Untuk musik atau suara lain, pilih mesin Klasik di Atur detail.');
+    else if (bukan) k.push('AI hampir tidak menemukan suara orang di rekaman ini. Kalau isinya musik atau suara lain, mesin Klasik lebih cocok.');
     else if (P.lufs != null && isFinite(H.lufs) && H.lufs < P.lufs - 1) k.push(H.dbtp > -2 ? 'Beda bagian keras dan pelan terlalu jauh, jadi volumenya ditahan supaya suara tidak pecah.' : 'Rekaman terlalu pelan, jadi volumenya tidak dinaikkan penuh supaya noise tidak ikut keras.');
     if (titipan) k.push('Penyimpanan perangkat penuh, jadi mesin AI tidak tersimpan dan perlu diunduh lagi lain kali.');
     if (cobaAktif) k.push('Angka ini untuk contoh 15 detik.');
-    k.push('Noise latar dihitung dari bagian paling senyap dibanding bagian paling keras.');
+    if (!kosong) k.push(l <= -0.5 ? 'Noise terdengar lebih jelas karena beda bagian keras dan pelan mengecil' + (terpakai && terpakai.komp ? '. Turunkan Ratakan keras-pelan atau naikkan Kekuatan.' : ', bukan karena ada noise baru. Naikkan Kekuatan untuk meredamnya.') : 'Noise latar dihitung dari bagian paling senyap dibanding bagian paling keras.');
+    $('ulang-klasik').hidden = !bukan;
     $('r-ket').textContent = k.join(' ');
   }
   function aturPemutar() { pm.batas = cobaAktif ? null : potong; pm.pasangHasil(bentukHasil(H)); aturVolume(); }
@@ -400,7 +408,7 @@
     var s = !!sibuk || !!jalan, daftar = layar === 'antre', usang = !!H && kunciStem !== kunciMesin(), jadi = !!H && !cobaAktif && !usang;
     ['bersihkan', 'coba', 'ganti', 'mesin', 'k-tingkat', 'k-contoh', 'k-dengkur', 'k-mulai', 'k-selesai', 'pilih', 'rekam', 'simpan-preset', 'potong', 'pt-a', 'pt-b', 'pt-utuh', 'kembali', 'antre-tambah', 'antre-tutup', 'antre-format', 'antre-video', 'antre-zip'].forEach(function (id) { $(id).disabled = s; });
     ID.forEach(function (id) { $(id).disabled = s; }); Array.prototype.forEach.call($('preset').children, function (b) { b.disabled = s; });
-    $('unduh').disabled = $('format').disabled = $('bagikan').disabled = $('ke-daftar').disabled = s || menerapkan;
+    $('unduh').disabled = $('ulang-klasik').disabled = $('format').disabled = $('bagikan').disabled = $('ke-daftar').disabled = s || menerapkan;
     $('aksi').hidden = jadi || sibuk === 'proses';
     $('bersihkan').textContent = usang ? 'Bersihkan ulang' : cobaAktif ? 'Bersihkan seluruh rekaman' : 'Bersihkan suara';
     $('coba').hidden = !R || R.n <= 20 * R.sr; $('coba').textContent = cobaAktif ? 'Coba 15 detik di posisi ini' : 'Coba 15 detik dulu';
@@ -709,7 +717,7 @@
       if (it.status === 'jadi') {
         tombol(li, 'Dengar', '', function () { bukaItem(it); }, !!jalan).setAttribute('aria-label', 'Dengar ' + it.file.name);
         tombol(li, 'Unduh ' + it.file.name, 'i-unduh', function () { if (jalan) { if (it.berkas) unduhBlob(it.berkas.blob, it.berkas.nama); } else siapkanItem([it], function (x) { return x[0]; }); }, !!jalan && !it.berkas);
-      } else if (it.status !== 'jalan') tombol(li, 'Hapus ' + it.file.name + ' dari daftar', 'i-silang', function () { antre.item.splice(antre.item.indexOf(it), 1); if (!antre.item.length) { antre = null; pulang(); } segarkan(); }, !!jalan);
+      } else if (it.status !== 'jalan') tombol(li, 'Hapus ' + it.file.name + ' dari daftar', 'i-silang', function () { antre.item.splice(antre.item.indexOf(it), 1); if (!antre.item.length) { antre = null; pulang(); } segarkan(); $(antre ? 'antre-judul' : 'pilih').focus({ preventScroll: true }); }, !!jalan);
       ul.appendChild(li);
     });
     var t = antre.item.length, k = []; if (n.jadi) k.push(n.jadi + ' selesai'); if (n.gagal) k.push(n.gagal + ' gagal'); if (n.jalan + n.tunggu) k.push(n.jalan + n.tunggu + ' menunggu');
@@ -804,15 +812,17 @@
     if (sibuk || jalan || !yakinGanti()) return; pesan('pesan-atas', '');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { pesan('pesan-atas', 'Browser ini belum bisa merekam. Rekam dengan aplikasi perekam di HP, lalu pilih filenya di sini.'); return; }
     setSibuk('rekam');
+    var s = null, ctx = null;
     try {
-      var s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       var tipe = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0];
-      var r = new MediaRecorder(s, Object.assign({ audioBitsPerSecond: 192000 }, tipe ? { mimeType: tipe } : {})), bagian = [], C = window.AudioContext || window.webkitAudioContext, ctx = new C(), an = ctx.createAnalyser();
+      var r = new MediaRecorder(s, Object.assign({ audioBitsPerSecond: 192000 }, tipe ? { mimeType: tipe } : {})), bagian = [], C = window.AudioContext || window.webkitAudioContext, an; ctx = new C(); an = ctx.createAnalyser();
       an.fftSize = 2048; ctx.createMediaStreamSource(s).connect(an); if (ctx.state !== 'running') ctx.resume().catch(function () {});
       rek = { r: r, s: s, ctx: ctx, anl: an, an: 0, t0: performance.now(), pakai: false, lv: [], buf: new Uint8Array(2048) };
+      r.onerror = function () { if (rek) rek.pakai = true; }; // perekam berhenti sendiri: yang sudah terekam tetap dibuka
       r.ondataavailable = function (e) { if (e.data && e.data.size) bagian.push(e.data); };
       r.onstop = function () {
-        var q = rek, dur = (performance.now() - q.t0) / 1000; rek = null; q.s.getTracks().forEach(function (t) { t.stop(); }); q.ctx.close().catch(function () {});
+        var q = rek; if (!q) return; var dur = (performance.now() - q.t0) / 1000; rek = null; q.s.getTracks().forEach(function (t) { t.stop(); }); q.ctx.close().catch(function () {});
         setSibuk(''); pulang();
         if (!q.pakai) return; if (!bagian.length || dur < 0.3) { pesan('pesan-atas', 'Rekaman terlalu pendek. Coba lagi, Kak.'); return; }
         var t = r.mimeType || tipe || 'audio/webm', d = new Date(), dd = function (x) { return (x < 10 ? '0' : '') + x; };
@@ -821,6 +831,7 @@
       s.getAudioTracks()[0].addEventListener('ended', function () { if (rek && r.state !== 'inactive') { rek.pakai = true; r.stop(); } });
       r.start(1000); lihat('rekam'); $('rek-selesai').focus(); gambarRekam();
     } catch (e) {
+      rek = null; if (s) s.getTracks().forEach(function (t) { t.stop(); }); if (ctx) ctx.close().catch(function () {}); // mikrofon jangan tertinggal menyala
       setSibuk(''); pesan('pesan-atas', e.name === 'NotAllowedError' ? 'Izin mikrofon belum diberikan. Buka pengaturan situs di browser, izinkan mikrofon, lalu coba lagi.' : 'Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain.');
     }
   });
@@ -844,7 +855,6 @@
   document.addEventListener('drop', function (e) { masukkan(Array.from(e.dataTransfer ? e.dataTransfer.files : [])); });
   $('kembali').addEventListener('click', function () { pulang(); segarkan(); });
   addEventListener('beforeunload', function (e) { if (jalan || sibuk === 'rekam' || sibuk === 'proses') e.preventDefault(); });
-  $('link-masukan').addEventListener('click', function (e) { if (this.getAttribute('href') === '#') { e.preventDefault(); alert('Form masukan sedang disiapkan. Terima kasih, Kak!'); } });
 
   // ------------------------------------------------------------ PWA
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

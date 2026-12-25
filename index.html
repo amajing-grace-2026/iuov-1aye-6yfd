@@ -134,6 +134,7 @@
           <div><dt>True peak</dt><dd id="r-tp"></dd></div>
         </dl>
         <p class="ket" id="r-ket"></p>
+        <button type="button" class="tb garis" id="ulang-klasik" hidden>Bersihkan ulang dengan mesin Klasik</button>
         <div id="unduhan">
           <div class="unduh">
             <label class="sembunyi" for="format">Format unduhan</label>
@@ -220,13 +221,13 @@
 
 <footer class="foot">
   <strong>Amajing Labs</strong>
-  <!-- TODO: ganti "#" dengan link Form feedback resmi kalau sudah ada, lalu tambahkan target="_blank" rel="noopener" -->
-  <a href="#" id="link-masukan">Kirim masukan</a>
+  <a data-masukan hidden>Kirim masukan</a><!-- alamatnya diisi di tautan.js -->
   <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung di Saweria</a>
   <a href="panduan/">Panduan</a>
   <a href="lisensi/">Lisensi</a>
 </footer>
 
+<script src="tautan.js"></script>
 <script src="dsp.js"></script>
 <script src="mesin-ai.js"></script>
 <script src="mesin-akhir.js"></script>

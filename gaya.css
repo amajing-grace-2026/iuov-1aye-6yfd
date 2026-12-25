@@ -16,7 +16,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled,select:disabled,input:disabled{opacity:.5;cursor:not-allowed}
-:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+:focus-visible{outline:3px solid var(--biru);outline-offset:2px}
+:is(.top,.drop,.panggung) :focus-visible{outline-color:var(--amber)}
 h1,h2,p,dl,dd{margin:0}
 
 .top{background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top)}
@@ -114,6 +115,7 @@ main{width:100%;max-width:1120px;margin:0 auto;padding:16px 12px 24px;flex:1}
 .ada-hasil #kanvas{height:230px}
 .kanvas-wrap.tandai #kanvas{cursor:crosshair;touch-action:none}
 .lbl-lajur{position:absolute;left:8px;top:7px;font-size:12.5px;font-weight:650;color:#dbe7f8;background:rgba(3,10,22,.62);padding:1px 8px;border-radius:7px;pointer-events:none}
+.kanvas-wrap:has(.pegang:not([hidden])) .lbl-lajur{left:36px}
 .lbl-lajur.hasil{top:calc(50% + 7px);color:var(--amber)}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer;--isi:0%;--warna:var(--biru);--alur:var(--garis)}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--warna) var(--isi),var(--alur) var(--isi))}
@@ -155,6 +157,7 @@ input[type=number]{min-height:44px;width:100%;border-radius:10px;border:1px soli
 select{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--garis);background:var(--kartu);padding:6px 10px;text-overflow:ellipsis}
 #aksi{display:grid;gap:10px;margin-top:8px}
 #pakai-klasik{width:100%;margin-top:10px}
+#ulang-klasik{width:100%;margin-bottom:14px}
 .kerja{margin-top:12px}
 .kartu.kerja{max-width:680px;margin:14px auto}
 .kerja-baris{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
@@ -186,7 +189,7 @@ select{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--gari
 .tips ul{margin:0 0 14px;padding-left:20px;font-size:15px}
 .tips li{margin-bottom:7px}
 .foot{border-top:1px solid var(--garis);padding:10px 12px calc(14px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:2px 18px;justify-content:center;align-items:center;font-size:14.5px;color:var(--redup)}
-.foot a{color:var(--biru);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.foot a{min-width:44px;justify-content:center;color:var(--biru);font-weight:600;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .foot a:hover{text-decoration:underline}
 
 @media (min-width:640px){.hanya-besar{display:inline}}
@@ -199,10 +202,13 @@ select{min-height:44px;width:100%;border-radius:10px;border:1px solid var(--gari
 }
 @media (max-width:480px){.alat{flex-wrap:nowrap;gap:6px}.alat .pilah button{padding-inline:9px}.alat .tb svg{display:none}}
 @media (max-width:400px){.pilah.ab button{min-width:0;padding:4px 14px}.preset{grid-template-columns:repeat(2,1fr)}.transpor{gap:10px}}
+@media (max-width:340px){.alat .pilah button{padding-inline:6px;font-size:13.5px}.alat .tb{padding-inline:8px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media (max-width:919px){
   /* tombol utama selalu terjangkau jempol */
   #aksi{position:sticky;bottom:0;background:var(--kartu);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-bottom:-10px;z-index:2;grid-template-columns:1.25fr 1fr}
+  #aksi:has(#bersihkan.garis){position:static} /* "Coba lagi" bukan tombol utama: jangan menutupi pilihan */
+  html{scroll-padding-bottom:150px} /* fokus keyboard tidak tersembunyi di balik bilah */
   #kerja-proses{position:sticky;bottom:0;background:var(--kartu);padding:12px 0 calc(8px + env(safe-area-inset-bottom));z-index:2}
   #aksi .tb{padding:8px 6px;font-size:15.5px;line-height:1.2;min-height:54px}
   #bersihkan:has(+ #coba[hidden]){grid-column:1/-1}

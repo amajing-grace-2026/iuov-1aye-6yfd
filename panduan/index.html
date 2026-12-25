@@ -21,7 +21,7 @@
   main a{color:var(--biru);font-weight:600}
   main a.tb{color:var(--amber-ink);text-decoration:none;margin-top:28px}
   .isi-daftar{display:flex;flex-wrap:wrap;gap:0 18px;margin:12px 0 0}
-  .isi-daftar a{min-height:44px;display:inline-flex;align-items:center}
+  .isi-daftar a{min-width:44px;min-height:44px;display:inline-flex;align-items:center}
   table{width:100%;border-collapse:collapse;margin:12px 0}
   th,td{text-align:left;vertical-align:top;padding:10px 10px 10px 0;border-bottom:1px solid var(--garis)}
   th{width:38%}
@@ -97,10 +97,10 @@
 </main>
 <footer class="foot">
   <strong>Amajing Labs</strong>
-  <!-- TODO: ganti "#" dengan link Form feedback resmi (sama dengan halaman utama) -->
-  <a href="../#link-masukan">Kirim masukan</a>
+  <a data-masukan hidden>Kirim masukan</a><!-- alamatnya diisi di tautan.js -->
   <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung di Saweria</a>
   <a href="../lisensi/">Lisensi</a>
 </footer>
+<script src="../tautan.js"></script>
 </body>
 </html>

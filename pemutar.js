@@ -90,7 +90,7 @@
           var d = await Promise.all(tugas); if (g.mati) return;
           jadwal(d[0], g.gb, t); jadwal(d[1], g.ga, t); pos += n; t += n / sr;
         }
-      } catch (e) { self.jeda(); return; }
+      } catch (e) { if (!g.mati) self.jeda(); return; }
       if (pos >= g.akhir && !g.ulang && c.currentTime >= t) { self.p = hs ? self._dari(g.akhir) : g.akhir; self.main = false; self.gen = null; g.mati = true; self.ubah(); return; }
       g.jam = setTimeout(blok, 60);
     }

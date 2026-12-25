@@ -68,11 +68,17 @@ async function bukaWav(file, f, plan, cek) {
   }
   return p.w;
 }
-async function bukaMp3(file, plan, cek) {
+// bingkai ADTS buatan VIDEO.ambilSuara -> bentuk yang sama dengan DSP.parseMp3
+function uraiAdts(u) {
+  var of = [], pj = [], p = 0, sr = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350][u[2] >> 2 & 15], ch = (u[2] & 1) << 2 | u[3] >> 6;
+  while (p + 7 <= u.length) { var L = (u[p + 3] & 3) << 11 | u[p + 4] << 3 | u[p + 5] >> 5; if (u[p] !== 255 || L < 8 || p + L > u.length) return null; of.push(p); pj.push(L); p += L; }
+  return sr && ch ? { sampleRate: sr, channels: ch === 7 ? 8 : ch, spf: 1024, count: of.length, offsets: of, lengths: pj } : null;
+}
+async function bukaPadat(file, adts, plan, cek) { // MP3, atau AAC dari video: didekode bertahap
   if (typeof AudioDecoder === 'undefined' || typeof EncodedAudioChunk === 'undefined') throw new Error('no-webcodecs');
-  var u8 = new Uint8Array(await file.arrayBuffer()), info = DSP.parseMp3(u8);
+  var u8 = new Uint8Array(await file.arrayBuffer()), info = adts ? uraiAdts(u8) : DSP.parseMp3(u8);
   if (!info || info.count < 10) throw new Error('mp3-parse');
-  var cfg = { codec: 'mp3', sampleRate: info.sampleRate, numberOfChannels: info.channels }, sup = await AudioDecoder.isConfigSupported(cfg);
+  var cfg = { codec: adts ? 'mp4a.40.2' : 'mp3', sampleRate: info.sampleRate, numberOfChannels: info.channels }, sup = await AudioDecoder.isConfigSupported(cfg);
   if (!sup || !sup.supported) throw new Error('mp3-unsupported');
   var p = new Penampung(info.sampleRate, plan.sr, info.channels, plan.mono), err = null, tumpuk = [], tn = 0;
   function dorong(akhir) {
@@ -215,7 +221,12 @@ async function akhir(m) {
   S.lama = { id: m.id, stem: S.stem, ukur: S.ukur, hasil: S.hasil };
   S.stem = st; if (baru) S.baru = null; S.ukur = {}; S.ukur[kunci] = h.ukur;
   S.hasil = { blob: w.selesai(), n: w.n, nch: nc, P: P, gain: h.gain, ukur: h.ukur, simpan: sg, mulai: st.mulai };
-  kirim({ t: 'hasil', id: m.id, acuan: st.lufs, blob: S.hasil.blob, sr: S.sr, nch: nc, n: w.n, mulai: st.mulai, nStem: st.n, simpan: sg, puncak: pk, lufs: h.lufs, lufsA: h.lufsA, dbtp: h.dbtp, gain: h.gain, latar: h.latar, dengung: o.dengung });
+  kirim({ t: 'hasil', id: m.id, acuan: st.lufs, blob: S.hasil.blob, sr: S.sr, nch: nc, n: w.n, mulai: st.mulai, nStem: st.n, simpan: sg, puncak: pk, lufs: h.lufs, lufsA: h.lufsA, dbtp: h.dbtp, gain: h.gain, latar: h.latar, jarak: h.jarak, sela: sela(st.pw), dengung: o.dengung });
+}
+// porsi waktu tanpa ucapan (stem 20 dB di bawah bagian kerasnya); tanpa sela, noise latar tidak bisa diukur
+function sela(pw) {
+  var u = Float32Array.from(pw).sort(), a = u[Math.floor(u.length * 0.95)] / 100, i = 0; while (i < u.length && u[i] < a) i++;
+  return u.length ? i / u.length : 0;
 }
 // WAV 24-bit dan MP3 dihitung ulang dari float. MP3 memakai plafon lebih rendah karena kompresinya menambah puncak.
 async function ekspor(m) {
@@ -270,7 +281,7 @@ self.onmessage = async function (ev) {
   try {
     if (m.t === 'buka') {
       var no = ++tugas, cek = function () { return no !== tugas; };
-      var w = m.wav ? await bukaWav(m.file, m.wav, m.plan, cek) : await bukaMp3(m.file, m.plan, cek);
+      var w = m.wav ? await bukaWav(m.file, m.wav, m.plan, cek) : await bukaPadat(m.file, m.adts, m.plan, cek);
       if (cek()) return; siapkanS(await analisis(w.selesai(), w.sr, w.nch, w.n, cek));
     } else if (m.t === 'muat') { no = ++tugas; siapkanS(await analisis(m.blob, m.sr, m.nch, m.n, function () { return no !== tugas; })); }
     else if (m.t === 'stemMulai') stemMulai(m);

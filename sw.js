@@ -2,7 +2,7 @@
 // Naikkan CACHE setiap kali ada berkas aplikasi yang berubah. Berkas mesin AI disimpan terpisah (AI) dan tidak ikut terhapus.
 const CACHE = 'pembersih-suara-v2', AWALAN = 'pembersih-suara-', AI = 'amajing-ai-dfn3-v1', TITIPAN = 'amajing-titipan-pembersih-suara';
 // worker.js hanya untuk halaman v1 yang masih terbuka saat pergantian; v2 memakai nama berkas baru supaya tidak tercampur.
-const FILES = ['./', './index.html', './gaya.css', './aplikasi.js', './pemutar.js', './dsp.js', './mesin-ai.js', './mesin-akhir.js', './zip.js', './video.js', './panduan/',
+const FILES = ['./', './index.html', './gaya.css', './aplikasi.js', './tautan.js', './pemutar.js', './dsp.js', './mesin-ai.js', './mesin-akhir.js', './zip.js', './video.js', './panduan/',
   './pekerja-utama.js', './pekerja-ai.js', './worker.js', './manifest.webmanifest', './lib/lame.min.js',
   './ikon/ikon.svg', './ikon/ikon-192.png', './ikon/ikon-512.png', './ikon/maskable-512.png',
   './lisensi/', './lisensi/teks/LGPL-3.0.txt', './lisensi/teks/GPL-3.0.txt', './lisensi/teks/lamejs-LICENSE.txt',

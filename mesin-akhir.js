@@ -345,7 +345,7 @@
       var A = [], B = []; for (var i = 0; i < h.rA.length && i < h.rH.length; i++) if (h.rA[i] > 1e-10) { A.push(h.rA[i]); B.push(h.rH[i]); }
       if (A.length >= 10) {
         var f = function (z) { return dB(persen(z, 0.95) + 1e-10) - dB(persen(z, 0.1) + 1e-10); };
-        h.latar = f(B) - f(A);
+        h.latar = f(B) - f(A); h.jarak = f(h.rA); // jarak keras-senyap rekaman asli, termasuk bagian yang benar-benar nol; besar = memang sudah senyap
       }
       delete h.rA; delete h.rH;
     }
@@ -424,16 +424,33 @@
       }
       for (i = 0; i < 2 * this.h; i++) this.tab[o + i] /= s;
     }
+    var gc = function (a, b) { return b ? gc(b, a % b) : a; }, g = gc(dari, ke), L = 2 * this.h; this.num = dari / g; this.den = ke / g; this.fas = null;
+    if (g === Math.floor(g) && this.den <= 320) {
+      this.fas = new Float32Array(this.den * L);
+      for (f = 0; f < this.den; f++) { x = f / this.den * this.F; o = Math.floor(x); u = x - o; for (i = 0; i < L; i++) this.fas[f * L + i] = this.tab[o * L + i] * (1 - u) + this.tab[(o + 1) * L + i] * u; }
+    }
     this.sisa = new Float32Array(this.h - 1); this.basis = -(this.h - 1); this.k = 0; // indeks keluaran berikutnya
   }
   Resampler.prototype.push = function (x, akhir) {
     if (this.sama) return x.slice();
     var h = this.h, tb = akhir ? h + 1 : 0, b = new Float32Array(this.sisa.length + x.length + tb); b.set(this.sisa); b.set(x, this.sisa.length);
-    var out = new Float32Array(Math.ceil((x.length + tb) / this.r) + 4), w = 0, tab = this.tab, L = 2 * h, ujung = this.basis + b.length;
+    var out = new Float32Array(Math.ceil((x.length + tb) / this.r) + 4), w = 0, tab = this.tab, fas = this.fas, L = 2 * h, ujung = this.basis + b.length;
     for (;;) {
       var t = this.k * this.r, i0 = Math.floor(t), fr = (t - i0) * this.F, f = Math.floor(fr), q = fr - f, a = i0 - h + 1 - this.basis;
       if (i0 + h >= ujung || (akhir && t > ujung - tb - 1 + 1e-9)) break;
-      var o = f * L, s0 = 0, s1 = 0; for (var i = 0; i < L; i++) { var v = b[a + i]; s0 += v * tab[o + i]; s1 += v * tab[o + L + i]; }
+      var o = f * L, s0 = 0, s1 = 0, i;
+      if (this.den === 1) { // 48 -> 24 kHz: satu fase yang simetris, setengah perkalian lagi
+        var m = a + h - 1; s0 = b[m] * tab[h - 1];
+        for (i = 1; i + 3 < h; i += 4) s0 += (b[m - i] + b[m + i]) * tab[h - 1 + i] + (b[m - i - 1] + b[m + i + 1]) * tab[h + i] + (b[m - i - 2] + b[m + i + 2]) * tab[h + 1 + i] + (b[m - i - 3] + b[m + i + 3]) * tab[h + 2 + i];
+        for (; i < h; i++) s0 += (b[m - i] + b[m + i]) * tab[h - 1 + i];
+        out[w++] = s0; this.k++; continue;
+      }
+      if (fas) { // rasio bulat (mis. 44,1 -> 24 atau 48 kHz): koefisien tiap fase sudah jadi, satu tabel saja per sampel
+        for (o = this.k * this.num % this.den * L, i = 0; i + 3 < L; i += 4) s0 += b[a + i] * fas[o + i] + b[a + i + 1] * fas[o + i + 1] + b[a + i + 2] * fas[o + i + 2] + b[a + i + 3] * fas[o + i + 3];
+        for (; i < L; i++) s0 += b[a + i] * fas[o + i];
+        out[w++] = s0; this.k++; continue;
+      }
+      for (i = 0; i < L; i++) { var v = b[a + i]; s0 += v * tab[o + i]; s1 += v * tab[o + L + i]; }
       out[w++] = s0 + (s1 - s0) * q; this.k++;
     }
     var buang = Math.max(0, Math.min(b.length, Math.floor(this.k * this.r) - h + 1 - this.basis));
