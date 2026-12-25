@@ -237,7 +237,7 @@
     var cfg = STRENGTH[opts.strength] || STRENGTH[1];
 
     // 1) Filter: high-pass 80 Hz + notch dengung
-    var filters = makeFilters(sr, !!opts.hum), B = 65536, buf = new Float32Array(B);
+    var filters = opts.tanpaFilter ? [] : makeFilters(sr, !!opts.hum), B = 65536, buf = new Float32Array(B);
     for (s0 = 0; s0 < L; s0 += B) {
       var nb = Math.min(B, L - s0);
       for (i = 0; i < nb; i++) buf[i] = orig[s0 + i] / I16;

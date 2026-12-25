@@ -1,7 +1,7 @@
 {
   "name": "Amajing Pembersih Suara",
   "short_name": "Pembersih Suara",
-  "description": "Kurangi desis, dengung, dan dengkuran di rekaman audio. Diproses di perangkat sendiri, file tidak di-upload.",
+  "description": "Bersihkan noise di rekaman suara dengan AI yang berjalan di perangkat sendiri. File tidak di-upload.",
   "lang": "id",
   "id": "./",
   "start_url": "./",

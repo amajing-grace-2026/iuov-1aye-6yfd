@@ -5,133 +5,193 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Amajing Pembersih Suara</title>
-<meta name="description" content="Kurangi desis, dengung, dan dengkuran di rekaman audio. Diproses di perangkat sendiri, file tidak di-upload.">
+<meta name="description" content="Bersihkan noise di rekaman suara dengan AI yang berjalan di perangkat sendiri. File tidak di-upload.">
 <meta name="theme-color" content="#0B1F3A">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon/ikon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="ikon/ikon-192.png">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="gaya.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-mik" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-kunci" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-unduh" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M4 20h16"/></symbol>
+  <symbol id="i-putar" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-jeda" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+</svg>
+
 <header class="top">
-  <img src="ikon/ikon.svg" alt="" width="36" height="36">
-  <div>
-    <h1>Amajing Pembersih Suara</h1>
-    <p class="sub">Kurangi desis, dengung, dan dengkuran di rekaman Kakak.</p>
+  <div class="top-isi">
+    <img src="ikon/ikon.svg" alt="" width="38" height="38">
+    <div class="merek"><h1>Pembersih Suara</h1><p>Amajing Labs</p></div>
+    <button type="button" class="tb garis terang" id="pasang" hidden>Pasang</button>
   </div>
 </header>
 
 <main>
-  <p class="privasi">🔒 Semua proses berjalan di perangkat Kakak. File tidak di-upload ke mana pun dan aplikasi tetap bisa dipakai offline setelah dibuka sekali.</p>
+  <div class="bar-info" id="versi-baru" hidden role="status"><span>Versi baru sudah siap.</span><button type="button" class="tb kecil" id="muat-baru">Muat ulang</button></div>
 
-  <!-- 1. Pilih file -->
-  <section class="card" id="kartu-file">
-    <h2><span class="no">1</span> Pilih rekaman</h2>
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.oga,.opus,.aac,.flac">
-      <span class="drop-ikon" aria-hidden="true">🎙️</span>
-      <span class="drop-teks"><b>Ketuk untuk pilih file audio</b><br>atau seret file ke sini (MP3, WAV, M4A, OGG)</span>
-    </label>
-
-    <div id="info" hidden>
-      <div class="info-baris">
-        <div class="info-nama" id="info-nama"></div>
-        <button type="button" class="btn-kecil" id="ganti">Ganti file</button>
+  <!-- Awal: pilih file atau rekam -->
+  <section id="layar-awal" class="awal">
+    <h2 class="judul">Rekaman berisik jadi enak didengar.</h2>
+    <p class="anak-judul">AI memisahkan suara orang dari kipas, hujan, ketikan, dan dengkuran. Semuanya diproses di perangkat Kakak.</p>
+    <div class="drop" id="drop">
+      <div class="gel" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="awal-tombol">
+        <button type="button" class="tb utama" id="pilih"><svg><use href="#i-file"/></svg>Pilih file</button>
+        <button type="button" class="tb garis" id="rekam"><svg><use href="#i-mik"/></svg>Rekam suara</button>
       </div>
-      <div class="info-meta" id="info-meta"></div>
-      <div class="wave-wrap">
-        <canvas id="wave" aria-label="Gambar gelombang suara"></canvas>
-      </div>
-      <p class="hint" id="wave-hint">Ketuk gelombang untuk pindah posisi putar.</p>
+      <p class="ket tengah">Audio: MP3, WAV, M4A, OGG, FLAC. Video: MP4, WebM (hanya suaranya yang diambil).<span class="hanya-besar"> Bisa juga seret file ke sini.</span></p>
     </div>
-    <div class="progress" id="prog-siap" hidden><div class="bar"><i></i></div><span class="ptext"></span></div>
-    <p class="pesan" id="pesan-file" hidden></p>
+    <button type="button" class="tb garis" id="kembali" hidden>Kembali ke rekaman tadi</button>
+    <p class="privasi"><svg><use href="#i-kunci"/></svg>File tidak di-upload ke mana pun.</p>
+  </section>
+  <input type="file" id="file" class="sembunyi" tabindex="-1" aria-hidden="true" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.oga,.opus,.aac,.flac,.mp4,.webm,.mov">
+
+  <!-- Merekam -->
+  <section id="layar-rekam" class="panggung rekam" hidden aria-label="Merekam">
+    <p class="rek-status"><i class="titik"></i><span id="rek-teks">Merekam</span></p>
+    <p class="rek-waktu" id="rek-waktu">0:00</p>
+    <canvas id="rek-kanvas" aria-hidden="true"></canvas>
+    <div class="awal-tombol">
+      <button type="button" class="tb utama" id="rek-selesai">Selesai</button>
+      <button type="button" class="tb garis terang" id="rek-batal">Batal</button>
+    </div>
   </section>
 
-  <!-- 2. Pengaturan -->
-  <section class="card" id="kartu-atur" hidden>
-    <h2><span class="no">2</span> Atur pembersihan</h2>
+  <!-- Membuka file -->
+  <section class="kartu kerja" id="kerja-buka" hidden>
+    <div class="kerja-baris"><b class="kerja-teks" role="status"></b><button type="button" class="tb kecil garis" id="batal-buka">Batal</button></div>
+    <div class="bar"><i></i></div>
+  </section>
+  <p class="pesan" id="pesan-atas" role="alert" hidden></p>
 
-    <div class="field">
-      <label for="kekuatan" class="lbl">Kekuatan: <b id="kekuatan-teks">Sedang</b></label>
-      <input type="range" id="kekuatan" min="0" max="2" step="1" value="1">
-      <div class="skala"><span>Ringan</span><span>Sedang</span><span>Kuat</span></div>
-      <p class="hint" id="kekuatan-ket"></p>
-    </div>
-
-    <fieldset class="field">
-      <legend class="lbl">Contoh noise</legend>
-      <label class="opsi"><input type="radio" name="profil" value="auto" checked> <span><b>Otomatis</b> — diambil dari bagian paling senyap</span></label>
-      <label class="opsi"><input type="radio" name="profil" value="manual"> <span><b>Pilih sendiri</b> — geser di gelombang pada bagian yang isinya noise saja</span></label>
-      <div id="pilihan-noise" class="pilihan" hidden>
-        <span id="pilihan-teks">Belum ada bagian yang dipilih. Geser jari/mouse di gelombang (minimal ±0,5 detik).</span>
-        <button type="button" class="btn-kecil" id="hapus-pilihan" hidden>Hapus pilihan</button>
+  <!-- Studio -->
+  <div id="studio" class="studio" hidden>
+    <section class="panggung" aria-label="Rekaman">
+      <div class="berkas">
+        <div><b id="nama"></b><span id="meta"></span></div>
+        <button type="button" class="tb kecil garis terang" id="ganti">Ganti</button>
       </div>
-    </fieldset>
+      <div class="pilah kecil" role="group" aria-label="Tampilan">
+        <button type="button" id="v-gelombang" aria-pressed="true">Gelombang</button>
+        <button type="button" id="v-spektro" aria-pressed="false">Spektrogram</button>
+      </div>
+      <div class="kanvas-wrap"><canvas id="kanvas" aria-hidden="true"></canvas><span class="lbl-lajur" id="l-asli">Asli</span><span class="lbl-lajur hasil" id="l-hasil" hidden>Hasil</span></div>
+      <input type="range" id="cari" min="0" max="1000" value="0" step="1" aria-label="Posisi putar">
+      <div class="transpor">
+        <button type="button" class="putar" id="putar" aria-label="Putar"><svg><use id="putar-ikon" href="#i-putar"/></svg></button>
+        <span class="waktu" id="waktu">0:00 / 0:00</span>
+        <div class="pilah ab" role="group" aria-label="Bandingkan">
+          <button type="button" id="ab-asli" aria-pressed="true">Asli</button>
+          <button type="button" id="ab-hasil" aria-pressed="false" disabled>Hasil</button>
+        </div>
+      </div>
+      <label class="cek terang" id="baris-samakan" hidden><input type="checkbox" id="samakan" checked><span>Samakan volume saat membandingkan</span></label>
+      <p class="bar-coba" id="info-coba" hidden>Ini contoh 15 detik. Kalau cocok, bersihkan seluruh rekaman.</p>
+    </section>
 
-    <div class="field">
-      <label class="saklar"><input type="checkbox" id="opt-dengung" checked> <span><b>Hilangkan dengung listrik 50 Hz</b><br><small>Untuk bunyi "nging/hmm" dari kabel, charger, atau lampu.</small></span></label>
-      <label class="saklar"><input type="checkbox" id="opt-dengkur"> <span><b>Kurangi dengkuran</b><br><small>Menekan bunyi dengkur berfrekuensi rendah yang berulang. Dengkuran biasanya hanya berkurang, tidak hilang total. Kalau dengkuran bertumpuk dengan suara bicara, bagian itu sengaja tidak banyak diubah supaya suara tetap jelas.</small></span></label>
-      <label class="saklar"><input type="checkbox" id="opt-normal" checked> <span><b>Ratakan volume akhir</b><br><small>Puncak suara disetel ke −1 dBFS supaya hasil tidak terlalu pelan.</small></span></label>
-      <p class="hint">Bunyi sangat rendah di bawah ±80 Hz (gemuruh, getaran meja) selalu dikurangi.</p>
-    </div>
+    <div class="samping">
+      <section class="kartu" id="kartu-hasil" hidden aria-label="Hasil">
+        <h2>Hasil</h2>
+        <dl class="lapor">
+          <div><dt>Noise latar</dt><dd id="r-latar"></dd></div>
+          <div><dt>Loudness</dt><dd id="r-lufs"></dd></div>
+          <div><dt>True peak</dt><dd id="r-tp"></dd></div>
+        </dl>
+        <p class="ket" id="r-ket"></p>
+        <div id="unduhan">
+          <div class="unduh">
+            <label class="sembunyi" for="format">Format unduhan</label>
+            <select id="format">
+              <option value="wav16">WAV 16-bit</option><option value="wav24">WAV 24-bit</option>
+              <option value="128">MP3 128 kbps</option><option value="192" selected>MP3 192 kbps</option><option value="320">MP3 320 kbps</option>
+            </select>
+            <button type="button" class="tb utama" id="unduh"><svg><use href="#i-unduh"/></svg>Unduh</button>
+          </div>
+        </div>
+      </section>
 
-    <button type="button" class="btn-utama" id="proses">Bersihkan suara</button>
-    <div class="progress" id="prog-proses" hidden><div class="bar"><i></i></div><span class="ptext"></span></div>
-    <p class="pesan" id="pesan-proses" hidden></p>
-  </section>
+      <section class="kartu" aria-label="Pengaturan">
+        <h2>Jenis rekaman</h2>
+        <div class="preset" id="preset" role="group" aria-label="Jenis rekaman"></div>
+        <p class="ket" id="preset-ket"></p>
 
-  <!-- 3. Bandingkan & unduh -->
-  <section class="card" id="kartu-hasil" hidden>
-    <h2><span class="no">3</span> Bandingkan &amp; unduh</h2>
-    <p class="pesan info" id="berubah" hidden>Pengaturan berubah. Tekan <b>Bersihkan suara</b> lagi untuk menerapkan.</p>
-    <div class="ab" role="group" aria-label="Pilih yang diputar">
-      <button type="button" class="ab-btn" id="ab-asli" aria-pressed="false">Asli</button>
-      <button type="button" class="ab-btn aktif" id="ab-hasil" aria-pressed="true">Hasil</button>
-    </div>
-    <div class="player">
-      <button type="button" class="play" id="play" aria-label="Putar">▶</button>
-      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi putar">
-      <span class="waktu" id="waktu">0:00 / 0:00</span>
-    </div>
-    <p class="hint">Ganti Asli/Hasil saat sedang diputar — posisinya tetap sama, jadi perbedaannya mudah didengar.</p>
-    <p class="ringkas" id="ringkas"></p>
-    <div class="unduh">
-      <button type="button" class="btn-utama" id="unduh-wav">Unduh WAV</button>
-      <button type="button" class="btn-dua" id="unduh-mp3">Unduh MP3</button>
-    </div>
-    <div class="progress" id="prog-mp3" hidden><div class="bar"><i></i></div><span class="ptext"></span></div>
-    <p class="pesan" id="pesan-hasil" hidden></p>
-  </section>
+        <div class="geser">
+          <div class="geser-kepala"><label for="kuat">Kekuatan</label><output id="kuat-teks" for="kuat"></output></div>
+          <input type="range" id="kuat" min="0" max="100" step="5">
+        </div>
 
-  <details class="card tips">
-    <summary>Tips supaya hasilnya bagus</summary>
+        <details id="detail">
+          <summary>Atur detail</summary>
+          <div class="atur">
+            <label for="mesin">Mesin<select id="mesin"><option value="ai">AI (suara orang)</option><option value="klasik">Klasik (musik)</option></select></label>
+            <div id="blok-klasik" class="blok" hidden>
+              <label for="k-tingkat">Tingkat<select id="k-tingkat"><option value="0">Ringan</option><option value="1" selected>Sedang</option><option value="2">Kuat</option></select></label>
+              <label for="k-contoh">Contoh noise<select id="k-contoh"><option value="auto">Otomatis</option><option value="pilih">Pilih sendiri</option></select></label>
+              <p class="ket" id="k-ket" hidden></p>
+              <div class="dua" id="k-waktu" hidden>
+                <label for="k-mulai">Mulai (detik)<input type="number" id="k-mulai" min="0" step="0.1" inputmode="decimal"></label>
+                <label for="k-selesai">Selesai (detik)<input type="number" id="k-selesai" min="0" step="0.1" inputmode="decimal"></label>
+              </div>
+              <label class="cek"><input type="checkbox" id="k-dengkur"><span>Kurangi dengkuran berulang</span></label>
+            </div>
+            <label for="eq">Warna suara<select id="eq"><option value="natural">Natural</option><option value="hangat">Hangat</option><option value="jernih">Jernih</option></select></label>
+            <label for="lufs">Volume akhir<select id="lufs"><option value="-14">-14 LUFS (keras)</option><option value="-16">-16 LUFS (podcast)</option><option value="-19">-19 LUFS (sedang)</option><option value="-23">-23 LUFS (siaran)</option><option value="">Jangan diubah</option></select></label>
+            <label for="deess">Desis huruf S<select id="deess"><option value="0">Biarkan</option><option value="1">Kurangi sedikit</option><option value="2">Kurangi banyak</option></select></label>
+            <label for="hp">Buang nada rendah<select id="hp"><option value="0">Mati</option><option value="60">Di bawah 60 Hz</option><option value="80">Di bawah 80 Hz</option><option value="100">Di bawah 100 Hz</option><option value="120">Di bawah 120 Hz</option></select></label>
+            <label for="dengung">Dengung listrik<select id="dengung"><option value="auto">Otomatis</option><option value="50">50 Hz</option><option value="60">60 Hz</option><option value="mati">Mati</option></select></label>
+            <label for="jeda">Potong jeda panjang<select id="jeda"><option value="0">Mati</option><option value="2">Lebih dari 2 detik</option><option value="1">Lebih dari 1 detik</option><option value="0.6">Lebih dari 0,6 detik</option></select></label>
+            <div class="geser">
+              <div class="geser-kepala"><label for="komp">Ratakan keras-pelan</label><output id="komp-teks" for="komp"></output></div>
+              <input type="range" id="komp" min="0" max="100" step="5">
+            </div>
+          </div>
+        </details>
+
+        <div id="aksi">
+          <button type="button" class="tb utama besar" id="bersihkan">Bersihkan suara</button>
+          <button type="button" class="tb garis" id="coba">Coba 15 detik dulu</button>
+          <p class="ket tengah" id="ket-unduh-ai" hidden></p>
+        </div>
+        <div class="kerja" id="kerja-proses" hidden>
+          <div class="kerja-baris"><b class="kerja-teks" role="status"></b><button type="button" class="tb kecil garis" id="batal-proses">Batal</button></div>
+          <div class="bar"><i></i></div>
+          <p class="ket kerja-sisa"></p>
+        </div>
+        <p class="pesan" id="pesan-proses" role="alert" hidden></p>
+        <button type="button" class="tb garis" id="pakai-klasik" hidden>Pakai mesin klasik</button>
+      </section>
+    </div>
+  </div>
+
+  <details class="kartu tips">
+    <summary>Tips dan batasan</summary>
     <ul>
-      <li>Mulai dari <b>Sedang</b>. Kalau suara jadi "berkumur" atau seperti di dalam kaleng, turunkan ke <b>Ringan</b>.</li>
-      <li>Kalau noise-nya hanya muncul di sebagian rekaman, pakai <b>Pilih sendiri</b> dan tandai bagian yang hanya berisi noise itu.</li>
-      <li>Noise yang terus-menerus (desis, kipas, AC, dengung) paling mudah dikurangi. Suara yang berubah-ubah (orang lain bicara, musik, klakson) tidak bisa dibedakan dari suara utama.</li>
-      <li>Rekaman lebih dari 12 menit diproses mono dengan kualitas lebih rendah (22 atau 16 kHz) supaya memori HP cukup. Untuk rekaman sangat panjang, potong dulu jadi beberapa bagian kalau HP terasa berat.</li>
+      <li>Mesin AI dilatih untuk <b>suara orang</b>. Musik dan nyanyian bisa ikut hilang. Untuk itu pilih mesin <b>Klasik</b> di Atur detail.</li>
+      <li>Kalau suara terdengar terlalu kering atau terpotong, turunkan <b>Kekuatan</b>.</li>
+      <li>Suara orang lain di latar tidak dipisahkan, karena sama-sama suara orang.</li>
+      <li>Rekaman 15–30 menit diproses mono. Lebih dari 30 menit diproses mono 24 kHz supaya memori HP cukup.</li>
+      <li>Mesin AI diunduh sekali saat pertama dipakai (±24 MB). Setelah itu aplikasi bisa dipakai tanpa internet.</li>
+      <li>Di laptop: spasi untuk putar, A untuk ganti Asli/Hasil.</li>
     </ul>
   </details>
 </main>
 
 <footer class="foot">
   <strong>Amajing Labs</strong>
-  <span class="dot">·</span>
-  <!-- TODO: ganti "#" dengan link Form feedback resmi kalau sudah ada (lihat kantor/pengetahuan/brand.md) -->
-  <!--      saat diganti, tambahkan juga target="_blank" rel="noopener" -->
-  <a href="#" id="link-masukan">💬 Kirim masukan</a>
-  <span class="dot">·</span>
-  <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">☕ Dukung di Saweria</a>
-  <span class="dot">·</span>
+  <!-- TODO: ganti "#" dengan link Form feedback resmi kalau sudah ada, lalu tambahkan target="_blank" rel="noopener" -->
+  <a href="#" id="link-masukan">Kirim masukan</a>
+  <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung di Saweria</a>
   <a href="lisensi/">Lisensi</a>
-  <button type="button" class="btn-pasang" id="pasang" hidden>Pasang aplikasi</button>
 </footer>
 
-<audio id="audio-asli" preload="metadata"></audio>
-<audio id="audio-hasil" preload="auto"></audio>
-
 <script src="dsp.js"></script>
-<script src="app.js"></script>
+<script src="mesin-ai.js"></script>
+<script src="mesin-akhir.js"></script>
+<script src="pemutar.js"></script>
+<script src="aplikasi.js"></script>
 </body>
 </html>

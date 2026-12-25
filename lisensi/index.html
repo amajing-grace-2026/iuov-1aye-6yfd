@@ -36,7 +36,21 @@
 <div class="top"><a href="../">← Kembali ke aplikasi</a></div>
 <main>
   <h1>Lisensi &amp; Atribusi</h1>
-  <p class="sub">Amajing Pembersih Suara dibuat oleh Amajing Labs. Mesin pembersih suara (filter, pengurang noise, penekan dengkuran) ditulis sendiri oleh Amajing Labs. Aplikasi ini memakai satu komponen open source berikut. Terima kasih kepada pembuatnya.</p>
+  <p class="sub">Amajing Pembersih Suara dibuat oleh Amajing Labs. Mesin klasik, tahap akhir (EQ, kompresor, loudness, limiter), dan pemutar ditulis sendiri oleh Amajing Labs. Aplikasi ini memakai komponen open source berikut. Terima kasih kepada pembuatnya.</p>
+
+  <h2>Mesin AI</h2>
+  <div class="lib">
+    <h3>DeepFilterNet3 <span class="lic">MIT / Apache-2.0</span></h3>
+    <p>Model pembersih suara karya Hendrik Schröter dan kontributor. File: <code>ai/enc.onnx</code>, <code>ai/erb_dec.onnx</code>, <code>ai/df_dec.onnx</code>, dipakai tanpa perubahan. Pra dan pasca-proses di <code>mesin-ai.js</code> ditulis ulang dalam JavaScript mengikuti kode rujukan resminya.</p>
+    <p>Kode sumber: <a href="https://github.com/Rikorose/DeepFilterNet" target="_blank" rel="noopener">github.com/Rikorose/DeepFilterNet</a></p>
+    <p>Teks lisensi: <a href="teks/DeepFilterNet-MIT.txt">MIT</a> · <a href="teks/DeepFilterNet-APACHE-2.0.txt">Apache-2.0</a></p>
+  </div>
+  <div class="lib">
+    <h3>ONNX Runtime Web 1.31.1 <span class="lic">MIT</span></h3>
+    <p>Penjalan model AI buatan Microsoft. File: <code>ai/ort.wasm.min.js</code>, <code>ai/ort-wasm-simd-threaded.mjs</code>, <code>ai/ort-wasm-simd-threaded.wasm</code>, dipakai tanpa perubahan.</p>
+    <p>Kode sumber: <a href="https://github.com/microsoft/onnxruntime" target="_blank" rel="noopener">github.com/microsoft/onnxruntime</a></p>
+    <p>Teks lisensi: <a href="teks/onnxruntime-MIT.txt">MIT</a></p>
+  </div>
 
   <h2>Audio</h2>
   <div class="lib">

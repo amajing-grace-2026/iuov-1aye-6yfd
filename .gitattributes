@@ -1,0 +1,3 @@
+# berkas mesin AI harus sama persis byte-nya (ukuran dicek aplikasi), jangan ubah akhir baris
+ai/** -text
+lib/** -text
