@@ -19,6 +19,9 @@
   <symbol id="i-kunci" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   <symbol id="i-unduh" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5M4 20h16"/></symbol>
   <symbol id="i-putar" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-potong" viewBox="0 0 24 24"><path d="M7 4H4v16h3M17 4h3v16h-3M9 12h6"/></symbol>
+  <symbol id="i-bagi" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.4 10.7 7.2-4.3M8.4 13.3l7.2 4.3"/></symbol>
+  <symbol id="i-silang" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-jeda" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
 </svg>
 
@@ -43,12 +46,12 @@
         <button type="button" class="tb utama" id="pilih"><svg><use href="#i-file"/></svg>Pilih file</button>
         <button type="button" class="tb garis" id="rekam"><svg><use href="#i-mik"/></svg>Rekam suara</button>
       </div>
-      <p class="ket tengah">Audio: MP3, WAV, M4A, OGG, FLAC. Video: MP4, WebM (hanya suaranya yang diambil).<span class="hanya-besar"> Bisa juga seret file ke sini.</span></p>
+      <p class="ket tengah">Audio: MP3, WAV, M4A, OGG, FLAC. Video: MP4, MOV, WebM. Boleh pilih beberapa file sekaligus.<span class="hanya-besar"> Bisa juga seret file ke sini.</span></p>
     </div>
     <button type="button" class="tb garis" id="kembali" hidden>Kembali ke rekaman tadi</button>
     <p class="privasi"><svg><use href="#i-kunci"/></svg>File tidak di-upload ke mana pun.</p>
   </section>
-  <input type="file" id="file" class="sembunyi" tabindex="-1" aria-hidden="true" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.oga,.opus,.aac,.flac,.mp4,.webm,.mov">
+  <input type="file" id="file" multiple class="sembunyi" tabindex="-1" aria-hidden="true" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.oga,.opus,.aac,.flac,.mp4,.webm,.mov">
 
   <!-- Merekam -->
   <section id="layar-rekam" class="panggung rekam" hidden aria-label="Merekam">
@@ -70,16 +73,45 @@
 
   <!-- Studio -->
   <div id="studio" class="studio" hidden>
-    <section class="panggung" aria-label="Rekaman">
+    <!-- Beberapa file sekaligus -->
+    <section class="kartu" id="panel-antre" hidden aria-labelledby="antre-judul">
+      <div class="antre-kepala"><h2 id="antre-judul" tabindex="-1"></h2><button type="button" class="tb kecil garis" id="antre-tambah">Tambah file</button></div>
+      <p class="ket" id="antre-ket" role="status"></p>
+      <div class="kerja" id="kerja-antre" hidden>
+        <div class="kerja-baris"><b class="kerja-teks"></b><button type="button" class="tb kecil garis" id="batal-antre">Batal</button></div>
+        <div class="bar"><i></i></div>
+        <p class="ket kerja-sisa"></p>
+      </div>
+      <ul class="antre" id="antre"></ul>
+      <div class="antre-kaki" id="antre-kaki">
+        <label for="antre-format">Format unduhan<select id="antre-format"></select></label>
+        <label class="cek" id="antre-baris-video" hidden><input type="checkbox" id="antre-video" checked><span>Video tetap jadi video</span></label>
+        <button type="button" class="tb utama" id="antre-zip" hidden><svg><use href="#i-unduh"/></svg>Unduh semua (ZIP)</button>
+      </div>
+      <button type="button" class="tb garis" id="antre-tutup">Mulai baru</button>
+    </section>
+
+    <section class="panggung" id="panggung" aria-label="Rekaman">
+      <button type="button" class="tb kecil garis terang" id="ke-daftar" hidden>Kembali ke daftar</button>
       <div class="berkas">
         <div><b id="nama"></b><span id="meta"></span></div>
         <button type="button" class="tb kecil garis terang" id="ganti">Ganti</button>
       </div>
-      <div class="pilah kecil" role="group" aria-label="Tampilan">
-        <button type="button" id="v-gelombang" aria-pressed="true">Gelombang</button>
-        <button type="button" id="v-spektro" aria-pressed="false">Spektrogram</button>
+      <div class="alat">
+        <div class="pilah kecil" role="group" aria-label="Tampilan">
+          <button type="button" id="v-gelombang" aria-pressed="true">Gelombang</button>
+          <button type="button" id="v-spektro" aria-pressed="false">Spektrogram</button>
+        </div>
+        <button type="button" class="tb kecil garis terang" id="potong" aria-expanded="false" aria-controls="blok-potong" title="Potong awal/akhir"><svg><use href="#i-potong"/></svg>Potong</button>
       </div>
-      <div class="kanvas-wrap"><canvas id="kanvas" aria-hidden="true"></canvas><span class="lbl-lajur" id="l-asli">Asli</span><span class="lbl-lajur hasil" id="l-hasil" hidden>Hasil</span></div>
+      <div class="kanvas-wrap"><canvas id="kanvas" aria-hidden="true"></canvas><span class="lbl-lajur" id="l-asli">Asli</span><span class="lbl-lajur hasil" id="l-hasil" hidden>Hasil</span>
+        <div class="pegang" id="pg-a" role="slider" tabindex="0" aria-label="Awal potongan" hidden></div><div class="pegang akhir" id="pg-b" role="slider" tabindex="0" aria-label="Akhir potongan" hidden></div></div>
+      <div class="potong" id="blok-potong" hidden>
+        <label for="pt-a">Mulai<input type="text" id="pt-a" inputmode="text" autocomplete="off"></label>
+        <label for="pt-b">Selesai<input type="text" id="pt-b" inputmode="text" autocomplete="off"></label>
+        <button type="button" class="tb kecil garis terang" id="pt-utuh">Utuhkan</button>
+        <p>Geser kedua penanda di gambar, atau isi waktunya (contoh 1:05,5).</p>
+      </div>
       <input type="range" id="cari" min="0" max="1000" value="0" step="1" aria-label="Posisi putar">
       <div class="transpor">
         <button type="button" class="putar" id="putar" aria-label="Putar"><svg><use id="putar-ikon" href="#i-putar"/></svg></button>
@@ -111,6 +143,8 @@
             </select>
             <button type="button" class="tb utama" id="unduh"><svg><use href="#i-unduh"/></svg>Unduh</button>
           </div>
+          <button type="button" class="tb garis" id="bagikan" hidden><svg><use href="#i-bagi"/></svg><span id="bagikan-teks">Bagikan</span></button>
+          <p class="ket" id="ket-video" hidden></p>
         </div>
       </section>
 
@@ -118,6 +152,7 @@
         <h2>Jenis rekaman</h2>
         <div class="preset" id="preset" role="group" aria-label="Jenis rekaman"></div>
         <p class="ket" id="preset-ket"></p>
+        <button type="button" class="tb kecil garis" id="simpan-preset" hidden>Simpan jadi Preset saya</button>
 
         <div class="geser">
           <div class="geser-kepala"><label for="kuat">Kekuatan</label><output id="kuat-teks" for="kuat"></output></div>
@@ -175,8 +210,11 @@
       <li>Suara orang lain di latar tidak dipisahkan, karena sama-sama suara orang.</li>
       <li>Rekaman 15–30 menit diproses mono. Lebih dari 30 menit diproses mono 24 kHz supaya memori HP cukup.</li>
       <li>Mesin AI diunduh sekali saat pertama dipakai (±24 MB). Setelah itu aplikasi bisa dipakai tanpa internet.</li>
+      <li>Video MP4/MOV bisa diunduh lagi sebagai video: gambarnya tidak diubah, hanya suaranya yang diganti.</li>
+      <li>Pilih beberapa file sekaligus untuk membersihkan semuanya dengan satu pengaturan.</li>
       <li>Di laptop: spasi untuk putar, A untuk ganti Asli/Hasil.</li>
     </ul>
+    <p class="ket"><a href="panduan/">Baca panduan lengkap</a></p>
   </details>
 </main>
 
@@ -185,6 +223,7 @@
   <!-- TODO: ganti "#" dengan link Form feedback resmi kalau sudah ada, lalu tambahkan target="_blank" rel="noopener" -->
   <a href="#" id="link-masukan">Kirim masukan</a>
   <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung di Saweria</a>
+  <a href="panduan/">Panduan</a>
   <a href="lisensi/">Lisensi</a>
 </footer>
 
@@ -192,6 +231,8 @@
 <script src="mesin-ai.js"></script>
 <script src="mesin-akhir.js"></script>
 <script src="pemutar.js"></script>
+<script src="zip.js"></script>
+<script src="video.js"></script>
 <script src="aplikasi.js"></script>
 </body>
 </html>

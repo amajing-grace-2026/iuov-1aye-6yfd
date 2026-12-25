@@ -242,7 +242,7 @@
   };
   Sumber.prototype.baca = function (p, n, out, asliOut) { // p dalam garis waktu hasil
     var sg = this.sg, i = 0, c, k, nc = this.nch;
-    if (sg.length === 1) return this.mentah(p, n, out, asliOut);
+    if (sg.length === 1) return this.mentah(p + sg[0].src, n, out, asliOut);
     while (i < sg.length - 1 && sg[i + 1].dst <= p) i++;
     var w = 0;
     while (w < n) {
@@ -277,6 +277,13 @@
     return out;
   }
 
+  // potong awal/akhir: sisakan bagian daftar yang berada di [a, b)
+  function potongDaftar(sg, a, b) {
+    var out = [], d = 0;
+    sg.forEach(function (s) { var x = Math.max(s.src, a), y = Math.min(s.src + s.len, b); if (y > x) { out.push({ src: x, dst: d, len: y - x }); d += y - x; } });
+    return out.length ? out : [{ src: a, dst: 0, len: b - a }];
+  }
+
   /* gain sebelum model, satu untuk seluruh file. e = daya berbobot K per 100 ms.
    * Memakai persentil, bukan puncak, jadi satu bunyi keras tidak membuat ucapan yang pelan tetap terlalu rendah. */
   function gainModel(e) {
@@ -288,7 +295,7 @@
   function persen(arr, p) { var u = Float64Array.from(arr).sort(); return u.length ? u[Math.min(u.length - 1, Math.floor(u.length * p))] : 0; }
 
   /* Jalankan tahap akhir.
-   * o: { sr, sumber, P, dengung, acuan (LUFS stem), lufsAsli, bobot, cek(), maju(f), tulis(ch, n, pos), jendela:{a,b}, gain, ukur }
+   * o: { sr, sumber, P, dengung, acuan (LUFS stem), lufsAsli, bobot, cek(), maju(f), tulis(ch, n, pos), jendela:{a,b}, gain, ukur, pudar:{awal, akhir} }
    * ukur = hasil pengukuran sebelumnya dengan nada yang sama (lewati pass 1).
    */
   async function render(o) {
@@ -306,19 +313,26 @@
     }
     var a = 0, b = S.n; if (o.jendela) { a = Math.max(0, o.jendela.a - Math.round(sr / 2)); b = Math.min(S.n, o.jendela.b); }
     var tulisDari = o.jendela ? Math.max(0, o.jendela.a) : 0;
+    // ujung yang dipotong dipudarkan 10 ms supaya tidak berbunyi "klik"
+    var F = Math.min(Math.round(0.01 * sr), S.n >> 1);
+    function pudarkan(k, m, p0) {
+      var x, i, c;
+      if (o.pudar.awal && p0 < F) for (i = Math.max(0, -p0); i < m && p0 + i < F; i++) { x = (p0 + i) / F; for (c = 0; c < nch; c++) k[c][i] *= x; }
+      if (o.pudar.akhir && p0 + m > S.n - F) for (i = Math.max(0, S.n - F - p0); i < m; i++) { x = Math.max(0, S.n - 1 - p0 - i) / F; for (c = 0; c < nch; c++) k[c][i] *= x; }
+    }
     async function pass(gdb) {
-      var r = new Rantai(sr, nch, o.P, o.dengung, o.acuan), li = new Limiter(sr, nch, lin(o.plafon == null ? PLAFON : o.plafon)), m2 = new Meter(sr, nch, o.bobot, true), mA = new Meter(sr, nch, o.bobot, false, true);
+      var r = new Rantai(sr, nch, o.P, o.dengung, o.acuan), li = new Limiter(sr, nch, lin(o.plafon == null ? PLAFON : o.plafon)), m2 = new Meter(sr, nch, o.bobot, true), mA = new Meter(sr, nch, o.bobot, false, true), mK = o.pudar && !o.jendela ? new Meter(sr, nch, o.bobot, false) : null;
       var g = lin(gdb), pos = a - li.tunda, akhir = b + li.tunda, mulai = ukur != null && o.gain == null && o.ukur == null ? 0.45 : 0, i;
       for (p = a; p < akhir; p += n) {
         n = Math.min(BLOK, akhir - p); var ada = Math.max(0, Math.min(n, b - p));
-        if (ada) { S.baca(p, ada, bl, o.jendela ? null : as); if (!o.jendela) mA.push(as, ada); r.proses(bl, ada); }
+        if (ada) { S.baca(p, ada, bl, o.jendela ? null : as); if (!o.jendela) mA.push(as, ada); if (mK) mK.push(as, ada); r.proses(bl, ada); }
         for (c = 0; c < nch; c++) { var x = bl[c]; for (i = 0; i < ada; i++) x[i] *= g; if (ada < n) x.fill(0, ada, n); }
         li.proses(bl, n);
         var lewat = Math.max(0, tulisDari - pos), m = n - lewat; pos += n;
-        if (m > 0) { var k = bl.map(function (y) { return y.subarray(lewat, n); }); m2.push(k, m); o.tulis(k, m, pos - m - tulisDari); }
+        if (m > 0) { var k = bl.map(function (y) { return y.subarray(lewat, n); }); if (o.pudar) pudarkan(k, m, pos - m); m2.push(k, m); o.tulis(k, m, pos - m - tulisDari); }
         await napas(mulai + (1 - mulai) * (p - a) / (akhir - a));
       }
-      return { lufs: m2.lufs(), dbtp: m2.dbtp(), gain: gdb, ukur: ukur, redamMaks: -20 * Math.log10(li.min), rA: mA.r, rH: m2.r };
+      return { lufs: m2.lufs(), dbtp: m2.dbtp(), gain: gdb, ukur: ukur, redamMaks: -20 * Math.log10(li.min), lufsA: mK ? mK.lufs() : null, rA: mA.r, rH: m2.r };
     }
     var h = await pass(gain);
     // limiter yang bekerja keras menurunkan loudness: koreksi paling banyak 2x supaya target tercapai
@@ -464,7 +478,7 @@
     return out;
   }
 
-  var api = { BLOK: BLOK, Meter: Meter, Rantai: Rantai, Limiter: Limiter, Sumber: Sumber, cariJeda: cariJeda, render: render, hitungGain: hitungGain, gainModel: gainModel, PLAFON_MP3: PLAFON_MP3,
+  var api = { BLOK: BLOK, Meter: Meter, Rantai: Rantai, Limiter: Limiter, Sumber: Sumber, cariJeda: cariJeda, potongDaftar: potongDaftar, render: render, hitungGain: hitungGain, gainModel: gainModel, PLAFON_MP3: PLAFON_MP3,
     cariDengung: cariDengung, spektro: spektro, Resampler: Resampler, kepalaWav: kepalaWav, bacaKepalaWav: bacaKepalaWav, uraiWav: uraiWav, eq: eq, lin: lin, dB: dB };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AKHIR = api;

@@ -1,8 +1,8 @@
 // Service worker Amajing Pembersih Suara — "cache dulu" supaya aplikasi bisa dibuka offline.
 // Naikkan CACHE setiap kali ada berkas aplikasi yang berubah. Berkas mesin AI disimpan terpisah (AI) dan tidak ikut terhapus.
-const CACHE = 'pembersih-suara-v2', AWALAN = 'pembersih-suara-', AI = 'amajing-ai-dfn3-v1';
+const CACHE = 'pembersih-suara-v2', AWALAN = 'pembersih-suara-', AI = 'amajing-ai-dfn3-v1', TITIPAN = 'amajing-titipan-pembersih-suara';
 // worker.js hanya untuk halaman v1 yang masih terbuka saat pergantian; v2 memakai nama berkas baru supaya tidak tercampur.
-const FILES = ['./', './index.html', './gaya.css', './aplikasi.js', './pemutar.js', './dsp.js', './mesin-ai.js', './mesin-akhir.js',
+const FILES = ['./', './index.html', './gaya.css', './aplikasi.js', './pemutar.js', './dsp.js', './mesin-ai.js', './mesin-akhir.js', './zip.js', './video.js', './panduan/',
   './pekerja-utama.js', './pekerja-ai.js', './worker.js', './manifest.webmanifest', './lib/lame.min.js',
   './ikon/ikon.svg', './ikon/ikon-192.png', './ikon/ikon-512.png', './ikon/maskable-512.png',
   './lisensi/', './lisensi/teks/LGPL-3.0.txt', './lisensi/teks/GPL-3.0.txt', './lisensi/teks/lamejs-LICENSE.txt',
@@ -28,6 +28,7 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
+  if (req.method === 'POST' && url.origin === location.origin && url.pathname === new URL('terima', self.registration.scope).pathname) { e.respondWith(terima(req)); return; }
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   const lingkup = new URL(self.registration.scope).pathname;
   if (!url.pathname.startsWith(lingkup)) return;
@@ -41,3 +42,18 @@ self.addEventListener('fetch', e => {
     try { return await fetch(req); } catch (x) { return req.mode === 'navigate' ? (await c.match('./index.html')) || Response.error() : Response.error(); }
   })());
 });
+
+// "Bagikan ke" dari aplikasi lain (share_target): file dititipkan sebentar di cache sendiri, lalu halaman mengambil dan menghapusnya.
+async function terima(req) {
+  try {
+    const daftar = (await req.formData()).getAll('berkas').filter(f => f && typeof f !== 'string' && f.size);
+    if (!daftar.length) throw 0;
+    await caches.delete(TITIPAN);
+    const c = await caches.open(TITIPAN);
+    for (let i = 0; i < daftar.length; i++) {
+      const f = daftar[i];
+      await c.put(new URL('titipan/' + i, self.registration.scope).href, new Response(f, { headers: { 'Content-Type': f.type || 'application/octet-stream', 'X-Nama': encodeURIComponent(f.name || 'kiriman') } }));
+    }
+    return Response.redirect('./?bagikan=1', 303);
+  } catch (x) { await caches.delete(TITIPAN); return Response.redirect('./?bagikan=gagal', 303); }
+}

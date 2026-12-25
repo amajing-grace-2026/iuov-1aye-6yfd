@@ -185,22 +185,23 @@ function klasik(m) {
 
 // ------------------------------------------------------------ tahap akhir
 function siapAkhir(P, cek, st) {
-  var simpan = AKHIR.cariJeda(st.pw, S.sr, st.n, P.jeda);
+  var simpan = AKHIR.cariJeda(st.pw, S.sr, st.n, P.jeda), pt = P.potong, pudar = null; // potong: [a, b) dalam sampel rekaman asli
+  if (pt) { var pa = Math.max(0, Math.min(st.n - 1, pt[0] - st.mulai)), pb = Math.max(pa + 1, Math.min(st.n, pt[1] - st.mulai)); simpan = AKHIR.potongDaftar(simpan, pa, pb); pudar = { awal: pa > 0, akhir: pb < st.n }; }
   var dg = P.dengung === 'auto' ? S.dengung : P.dengung === '50' ? 50 : P.dengung === '60' ? 60 : 0;
-  return { sr: S.sr, sumber: new AKHIR.Sumber(S.asli, st.r, P.kuat, simpan, st.mulai, S.sr), P: P, dengung: dg, acuan: st.lufs, lufsAsli: S.lufs, ai: st.ai, bobot: S.dual ? 2 : 1, cek: cek, simpan: simpan };
+  return { sr: S.sr, sumber: new AKHIR.Sumber(S.asli, st.r, P.kuat, simpan, st.mulai, S.sr), P: P, dengung: dg, acuan: st.lufs, lufsAsli: S.lufs, ai: st.ai, bobot: S.dual ? 2 : 1, cek: cek, simpan: simpan, pudar: pudar };
 }
 async function akhir(m) {
   var no = ++tugas, cek = function () { return no !== tugas; }, P = m.P, baru = !!m.baru && !!S.baru, st = baru ? S.baru : S.stem, ukur = baru ? {} : S.ukur, o = siapAkhir(P, cek, st), n = o.sumber.n, nc = S.dual ? 2 : S.nch, w;
   // file panjang: potongan di sekitar posisi putar dikerjakan dulu supaya perubahan langsung terdengar
-  if (!baru && S.hasil && n > 90 * S.sr && !P.jeda && o.simpan.length === 1 && S.hasil.simpan.length === 1) {
-    w = new Penulis(S.sr, nc); var a = Math.max(0, Math.min(n - S.sr, Math.round(m.pos) - S.sr)), b = Math.min(n, a + 25 * S.sr);
+  if (!baru && S.hasil && n > 90 * S.sr && !P.jeda && o.simpan.length === 1 && S.hasil.simpan.length === 1 && S.hasil.n === n && S.hasil.simpan[0].src === o.simpan[0].src) {
+    w = new Penulis(S.sr, nc); var a = Math.max(0, Math.min(n - S.sr, Math.round(m.pos) - o.simpan[0].src - S.sr)), b = Math.min(n, a + 25 * S.sr);
     var g = P.lufs == null ? 0 : S.hasil.P.lufs == null ? AKHIR.hitungGain(P.lufs, st.lufs, st.lufs, S.lufs, st.ai) : S.hasil.gain + P.lufs - S.hasil.P.lufs;
     await AKHIR.render(Object.assign({}, o, { jendela: { a: a, b: b }, gain: g, tulis: function (c, k) { w.tulis(c, k); } }));
     if (cek()) return; kirim({ t: 'cepat', a: a, n: w.n, blob: w.selesai() });
   }
   var pk = new Float32Array(KOLOM), sg = o.simpan, si;
   w = new Penulis(S.sr, nc); si = 0;
-  var kunci = JSON.stringify([P.kuat, P.hp, o.dengung, P.eq, P.deess, P.komp, P.jeda, P.lufs == null]);
+  var kunci = JSON.stringify([P.kuat, P.hp, o.dengung, P.eq, P.deess, P.komp, P.jeda, P.lufs == null, P.potong || 0]);
   var h = await AKHIR.render(Object.assign(o, {
     ukur: ukur[kunci], maju: function (f) { maju('akhir', f); },
     ulang: function () { w = new Penulis(S.sr, nc); pk.fill(0); si = 0; },
@@ -214,12 +215,16 @@ async function akhir(m) {
   S.lama = { id: m.id, stem: S.stem, ukur: S.ukur, hasil: S.hasil };
   S.stem = st; if (baru) S.baru = null; S.ukur = {}; S.ukur[kunci] = h.ukur;
   S.hasil = { blob: w.selesai(), n: w.n, nch: nc, P: P, gain: h.gain, ukur: h.ukur, simpan: sg, mulai: st.mulai };
-  kirim({ t: 'hasil', id: m.id, acuan: st.lufs, blob: S.hasil.blob, sr: S.sr, nch: nc, n: w.n, mulai: st.mulai, nStem: st.n, simpan: sg, puncak: pk, lufs: h.lufs, dbtp: h.dbtp, gain: h.gain, latar: h.latar, dengung: o.dengung });
+  kirim({ t: 'hasil', id: m.id, acuan: st.lufs, blob: S.hasil.blob, sr: S.sr, nch: nc, n: w.n, mulai: st.mulai, nStem: st.n, simpan: sg, puncak: pk, lufs: h.lufs, lufsA: h.lufsA, dbtp: h.dbtp, gain: h.gain, latar: h.latar, dengung: o.dengung });
 }
 // WAV 24-bit dan MP3 dihitung ulang dari float. MP3 memakai plafon lebih rendah karena kompresinya menambah puncak.
 async function ekspor(m) {
   var no = ++tugas, cek = function () { return no !== tugas; }, H = S.hasil, o = siapAkhir(H.P, cek, S.stem), w, blob, opsi = { ukur: H.ukur, gain: H.gain, maju: function (f) { maju('ekspor', f); } };
-  if (m.format === 'wav24') {
+  if (m.format === 'utuh') { // untuk video: seluruh durasi, tanpa potongan apa pun, plafon seperti MP3 karena masih akan dikompresi
+    if (H.P.jeda || H.P.potong) { o = siapAkhir(Object.assign({}, H.P, { jeda: 0, potong: null }), cek, S.stem); opsi = { maju: opsi.maju, ulang: function () { w = new Penulis(S.sr, H.nch); } }; }
+    w = new Penulis(S.sr, H.nch); opsi.plafon = AKHIR.PLAFON_MP3; opsi.tulis = function (c, k) { w.tulis(c, k); };
+    await AKHIR.render(Object.assign(o, opsi)); blob = w.selesai();
+  } else if (m.format === 'wav24') {
     w = new Penulis(S.sr, H.nch, 24); opsi.tulis = function (c, k) { w.tulis(c, k); };
     await AKHIR.render(Object.assign(o, opsi)); blob = w.selesai();
   } else {
@@ -232,7 +237,17 @@ async function ekspor(m) {
     var f = enc.flush(); if (f.length) parts.push(new Uint8Array(f));
     blob = new Blob(parts, { type: 'audio/mpeg' });
   }
-  if (!cek()) kirim({ t: 'ekspor', blob: blob, format: m.format });
+  if (!cek()) kirim({ t: 'ekspor', id: m.id, blob: blob, format: m.format });
+}
+
+// keadaan lengkap satu rekaman (daftar file): bisa disimpan halaman tanpa menahan pekerja, lalu dipulihkan di pekerja baru
+function keadaan() {
+  var o = Object.assign({}, S), s = S.stem; delete o.asli; delete o.baru; delete o.lama; delete o.puncak;
+  o.stem = { blob: s.r.blob, nf: s.r.nf, float: s.r.k === 1, n: s.n, mulai: s.mulai, lufs: s.lufs, pw: s.pw, ai: s.ai }; return o;
+}
+function pulihkan(o, puncak) {
+  S = o; var s = o.stem; o.puncak = puncak; o.asli = new Pembaca(o.blob, o.nchFile, o.n, o.dual);
+  o.stem = { r: new Pembaca(s.blob, s.nf, s.n, false, s.float), n: s.n, mulai: s.mulai, lufs: s.lufs, pw: s.pw, ai: s.ai };
 }
 
 // gambar: puncak asli pada rentang tertentu, dan spektrogram asli/hasil (dihitung hanya kalau diminta)
@@ -265,6 +280,8 @@ self.onmessage = async function (ev) {
     else if (m.t === 'akhir') await akhir(m);
     else if (m.t === 'ekspor') await ekspor(m);
     else if (m.t === 'gambar') await gambar(m);
+    else if (m.t === 'keadaan') kirim({ t: 'keadaan', S: keadaan() });
+    else if (m.t === 'pulihkan') pulihkan(m.S, m.puncak);
     else if (m.t === 'batal') {
       tugas++; susun = null; if (!S) return; S.baru = null;
       if (S.lama && S.lama.id === m.id) { S.stem = S.lama.stem; S.ukur = S.lama.ukur; S.hasil = S.lama.hasil; } S.lama = null;

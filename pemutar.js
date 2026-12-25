@@ -8,16 +8,21 @@
   var POTONG = 0.4, DEPAN = 1.6;
   function Pemutar(ubah) {
     this.ubah = ubah || function () {}; this.ctx = null; this.asli = null; this.hasil = null; this.mode = 'a'; this.main = false; this.p = 0;
-    this.vol = { a: 1, b: 1 }; this.gen = null;
+    this.vol = { a: 1, b: 1 }; this.gen = null; this.batas = null; // {a, b}: potong awal/akhir
   }
   var X = Pemutar.prototype;
   // t: {blob, sr, nch, n}  h: {blob, nch, n, mulai, nStem, simpan, cepat:{blob,a,n}|null}
-  X.pasangAsli = function (t) { this.jeda(); this.asli = t; this.hasil = null; this.mode = 'a'; this.p = 0; this.vol = { a: 1, b: 1 }; if (this.ctx) { this.ctx.close().catch(function () {}); this.ctx = null; } this.ubah(); };
+  X.pasangAsli = function (t) { this.jeda(); this.asli = t; this.hasil = null; this.batas = null; this.mode = 'a'; this.p = 0; this.vol = { a: 1, b: 1 }; if (this.ctx) { this.ctx.close().catch(function () {}); this.ctx = null; } this.ubah(); };
   X.pasangHasil = function (h) {
     this.hasil = h; if (!h) this.mode = 'a';
-    else if (this.p < h.mulai || this.p >= h.mulai + h.nStem) { if (this.mode === 'b') this.p = h.mulai; }
-    this.segar();
+    this._jepit(); this.segar();
   };
+  // rentang yang bisa diputar, dalam sampel rekaman asli
+  X._rh = function () { var h = this.hasil, s = h.simpan, z = s[s.length - 1]; return { a: h.mulai + s[0].src, b: h.mulai + z.src + z.len }; };
+  X._ra = function () { return this.batas || { a: 0, b: this.asli.n }; };
+  X.rentang = function () { return this.mode === 'b' && this.hasil ? this._rh() : this._ra(); };
+  X._jepit = function () { if (!this.asli || this.main) return; var r = this.rentang(); if (this.p < r.a || this.p > r.b) this.p = r.a; };
+  X.pasangBatas = function (b) { this.batas = b; this._jepit(); if (this.main && this.mode === 'a') this._mulai(this.posisi(), 0.08); this.ubah(); };
   X.segar = function () { if (this.main) this._mulai(this.posisi(), 0.22); this.ubah(); };
   X.terpotong = function () { return !!this.hasil && this.hasil.simpan.length > 1; };
   X.volume = function (a, b) { this.vol = { a: a, b: b }; this._volume(0.03); };
@@ -27,8 +32,8 @@
   };
   X.pilih = function (m) {
     if (m === this.mode || (m === 'b' && !this.hasil)) return;
-    var p = this.posisi(), h = this.hasil, luar = m === 'b' && (p < h.mulai || p >= h.mulai + h.nStem);
-    this.mode = m; if (luar) p = h.mulai;
+    var p = this.posisi(), r, luar;
+    this.mode = m; r = this.rentang(); luar = p < r.a || p >= r.b; if (luar) p = r.a;
     if (!this.main) this.p = p; else if (luar || this.terpotong()) this._mulai(p, 0.08); else this._volume(0.02);
     this.ubah();
   };
@@ -43,8 +48,7 @@
   };
   X.durasi = function () { return this.asli ? this.asli.n : 0; };
   X.loncat = function (p) {
-    if (!this.asli) return; p = Math.max(0, Math.min(this.asli.n - 1, p));
-    var h = this.hasil; if (this.mode === 'b' && (p < h.mulai || p >= h.mulai + h.nStem)) p = h.mulai;
+    if (!this.asli) return; var r = this.rentang(); p = this.mode === 'b' && p >= r.b && this.hasil.coba ? r.a : Math.max(r.a, Math.min(r.b - 1, p));
     this.p = p; if (this.main) this._mulai(p, 0.05); this.ubah();
   };
   X.putar = function () {
@@ -52,8 +56,7 @@
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iPhone: tetap bersuara walau mode senyap
     if (!this.ctx) { var C = window.AudioContext || window.webkitAudioContext; try { this.ctx = new C({ sampleRate: this.asli.sr }); } catch (e) { this.ctx = new C(); } }
     if (this.ctx.state !== 'running') this.ctx.resume();
-    var ujung = this.mode === 'b' ? this.hasil.mulai + this.hasil.nStem : this.asli.n;
-    if (this.p >= ujung - 0.05 * this.asli.sr) this.p = this.mode === 'b' ? this.hasil.mulai : 0;
+    var r = this.rentang(); if (this.p >= r.b - 0.05 * this.asli.sr || this.p < r.a) this.p = r.a;
     this.main = true; this._mulai(this.p, 0.08); this.ubah();
   };
   X.jeda = function () { if (!this.main) return; this.p = this.posisi(); this.main = false; this._matikan(this.gen, this.ctx.currentTime); this.gen = null; this.ubah(); };
@@ -64,13 +67,13 @@
   // satu "generasi" jadwal: dari posisi p, mulai tunda detik lagi; generasi lama memudar tepat saat itu
   X._mulai = function (p, tunda) {
     var self = this, c = this.ctx, A = this.asli, h = this.hasil, sr = A.sr, hs = this.terpotong() && this.mode === 'b', lama = this.gen, g;
-    var sekarang = c.currentTime, t0 = Math.ceil((sekarang + tunda) * sr) / sr;
+    var ra = this._ra(), rh = h && this._rh(), sekarang = c.currentTime, t0 = Math.ceil((sekarang + tunda) * sr) / sr;
     if (lama && tunda > 0.1) p += tunda * sr; // perubahan di tengah putar: sambung persis di posisi saat itu
     p = Math.round(p);
     g = this.gen = { src: [], t0: t0, hasilSaja: hs, mati: false, g: c.createGain(), ga: c.createGain(), gb: c.createGain() };
     if (hs) { g.awal = 0; g.akhir = h.n; g.mulai = Math.min(h.n - 1, Math.round(this._ke(p))); g.ulang = h.n < A.n && h.coba; }
-    else if (this.mode === 'b') { g.awal = h.mulai; g.akhir = h.mulai + h.nStem; g.mulai = Math.min(p, g.akhir - 1); g.ulang = !!h.coba; }
-    else { g.awal = 0; g.akhir = A.n; g.mulai = Math.min(p, A.n - 1); g.ulang = false; }
+    else if (this.mode === 'b') { g.awal = rh.a; g.akhir = rh.b; g.mulai = Math.max(g.awal, Math.min(p, g.akhir - 1)); g.ulang = !!h.coba; }
+    else { g.awal = ra.a; g.akhir = ra.b; g.mulai = Math.max(g.awal, Math.min(p, g.akhir - 1)); g.ulang = false; }
     g.ga.connect(g.g); g.gb.connect(g.g); g.g.connect(c.destination);
     g.ga.gain.value = this.mode === 'a' ? this.vol.a : 0; g.gb.gain.value = this.mode === 'b' ? this.vol.b : 0;
     g.g.gain.setValueAtTime(0, sekarang); g.g.gain.setValueAtTime(0, t0); g.g.gain.linearRampToValueAtTime(1, t0 + 0.012);
@@ -83,7 +86,7 @@
           if (pos >= g.akhir) { if (g.ulang) pos = g.awal; else break; }
           var n = Math.min(Math.round(POTONG * sr), g.akhir - pos), tugas = [];
           if (hs) tugas.push(baca(h, pos, n), null);
-          else { tugas.push(null, null); if (h && !self.terpotong() && pos < h.mulai + h.nStem && pos + n > h.mulai) tugas[0] = baca(h, pos - h.mulai, n); tugas[1] = baca(A, pos, n); }
+          else { tugas.push(null, null); if (h && !self.terpotong() && pos < rh.b && pos + n > rh.a) tugas[0] = baca(h, pos - rh.a, n); tugas[1] = baca(A, pos, n); }
           var d = await Promise.all(tugas); if (g.mati) return;
           jadwal(d[0], g.gb, t); jadwal(d[1], g.ga, t); pos += n; t += n / sr;
         }
