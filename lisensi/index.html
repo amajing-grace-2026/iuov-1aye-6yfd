@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0B1F3A">
 <link rel="icon" href="../ikon/ikon.svg" type="image/svg+xml">
 <style>
-  :root{--bg:#f5f6f8;--panel:#fff;--ink:#1b1f27;--muted:#6b7280;--line:#e3e6eb;--accent:#0057B8;--soft:#eaf2fc}
+  :root{--bg:#f5f6f8;--panel:#fff;--ink:#1b1f27;--muted:#5b6472;--line:#e3e6eb;--accent:#0057B8;--soft:#eaf2fc}
   @media (prefers-color-scheme: dark){:root{--bg:#111418;--panel:#1a1e24;--ink:#e7e9ee;--muted:#9aa3b2;--line:#2a3039;--accent:#5AA9FF;--soft:#1f2838}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -27,7 +27,6 @@
   .note{background:var(--soft);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:10px 14px;margin:14px 0}
   .foot{margin-top:30px;padding:18px 16px 22px;text-align:center;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
   .foot .dot{margin:0 8px}
-  .foot a.support{color:#D97706}
   @media (max-width:600px){ main{padding:18px 14px 6px} .lib{padding:12px 13px}
     .foot a,.top a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px} .foot .dot{margin:0 2px} }
 </style>
@@ -36,7 +35,21 @@
 <div class="top"><a href="../">← Kembali ke aplikasi</a></div>
 <main>
   <h1>Lisensi &amp; Atribusi</h1>
-  <p class="sub">Amajing Pembersih Suara dibuat oleh Amajing Labs. Mesin pembersih suara (filter, pengurang noise, penekan dengkuran) ditulis sendiri oleh Amajing Labs. Aplikasi ini memakai satu komponen open source berikut. Terima kasih kepada pembuatnya.</p>
+  <p class="sub">Amajing Pembersih Suara dibuat oleh Amajing Labs. Mesin klasik, tahap akhir (EQ, kompresor, loudness, limiter), dan pemutar ditulis sendiri oleh Amajing Labs. Aplikasi ini memakai komponen open source berikut. Terima kasih kepada pembuatnya.</p>
+
+  <h2>Mesin AI</h2>
+  <div class="lib">
+    <h3>DeepFilterNet3 <span class="lic">MIT / Apache-2.0</span></h3>
+    <p>Model pembersih suara karya Hendrik Schröter dan kontributor. File: <code>ai/enc.onnx</code>, <code>ai/erb_dec.onnx</code>, <code>ai/df_dec.onnx</code>, dipakai tanpa perubahan. Pra dan pasca-proses di <code>mesin-ai.js</code> ditulis ulang dalam JavaScript mengikuti kode rujukan resminya.</p>
+    <p>Kode sumber: <a href="https://github.com/Rikorose/DeepFilterNet" target="_blank" rel="noopener">github.com/Rikorose/DeepFilterNet</a></p>
+    <p>Teks lisensi: <a href="teks/DeepFilterNet-MIT.txt">MIT</a> · <a href="teks/DeepFilterNet-APACHE-2.0.txt">Apache-2.0</a></p>
+  </div>
+  <div class="lib">
+    <h3>ONNX Runtime Web 1.31.1 <span class="lic">MIT</span></h3>
+    <p>Penjalan model AI buatan Microsoft. File: <code>ai/ort.wasm.min.js</code>, <code>ai/ort-wasm-simd-threaded.mjs</code>, <code>ai/ort-wasm-simd-threaded.wasm</code>, dipakai tanpa perubahan.</p>
+    <p>Kode sumber: <a href="https://github.com/microsoft/onnxruntime" target="_blank" rel="noopener">github.com/microsoft/onnxruntime</a></p>
+    <p>Teks lisensi: <a href="teks/onnxruntime-MIT.txt">MIT</a></p>
+  </div>
 
   <h2>Audio</h2>
   <div class="lib">
@@ -51,7 +64,7 @@
 <footer class="foot">
   Dibuat oleh <strong>Amajing Labs</strong>
   <span class="dot">·</span>
-  <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">☕ Dukung di Saweria</a>
+  <a class="support" href="https://saweria.co/amajinglabs" target="_blank" rel="noopener">Dukung di Saweria</a>
   <span class="dot">·</span>
   <a href="../">Buka Pembersih Suara</a>
 </footer>

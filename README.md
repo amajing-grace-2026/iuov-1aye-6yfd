@@ -1,27 +1,35 @@
-# Amajing Pembersih Suara
+# Amajing Pembersih Suara (v2)
 
-Aplikasi web (PWA) untuk mengurangi noise di rekaman audio: desis, dengung listrik 50 Hz, kipas/AC, dan dengkuran berulang. Semua proses berjalan di browser.
+PWA untuk membersihkan noise di rekaman suara (kipas, hujan, ketikan, dengung listrik, dengkuran). Mesin AI berjalan di browser. File tidak di-upload.
 
 ## Cara pakai
+1. Pilih satu atau beberapa file audio/video, atau rekam dari mikrofon.
+2. Tekan **Bersihkan suara**. Untuk rekaman panjang, coba 15 detik dulu.
+3. Bandingkan **Asli / Hasil**, ganti jenis rekaman atau atur detail (hasil diperbarui tanpa mengulang AI).
+4. Unduh atau bagikan: WAV (16/24-bit), MP3 (128/192/320 kbps), atau video MP4/MOV dengan gambar asli dan suara bersih.
 
-1. Buka aplikasi, pilih atau seret file audio (MP3, WAV, M4A, OGG — selama browser bisa membukanya).
-2. Pilih kekuatan (Ringan / Sedang / Kuat) dan sumber contoh noise: **Otomatis** (bagian paling senyap) atau **Pilih sendiri** di gambar gelombang.
-3. Nyalakan opsi yang perlu: hilangkan dengung 50 Hz, kurangi dengkuran, ratakan volume.
-4. Tekan **Bersihkan suara**, bandingkan **Asli / Hasil**, lalu unduh **WAV** atau **MP3**.
+Lainnya: potong awal/akhir, antrean banyak file dengan unduhan ZIP, Preset saya, dan (Android, setelah dipasang) menerima file dari menu Bagikan. Panduan pengguna: [panduan/](panduan/).
 
-Rekaman lebih dari 12 menit diproses mono 22 kHz (12–30 menit) atau 16 kHz (di atas 30 menit) supaya memori HP cukup.
+Pintasan: spasi = putar/jeda, A = ganti Asli/Hasil.
 
-## Privasi
-
-File tidak keluar dari perangkat. Tidak ada upload, tidak ada akun, tidak ada analytics. Setelah dibuka sekali, aplikasi bisa dipakai offline.
+## Privasi dan offline
+Tidak ada upload, akun, atau analytics. Mesin AI (23,5 MB) diunduh sekali dari situs ini saat pertama dipakai, lalu aplikasi bisa dipakai offline.
 
 ## Batasan
+- AI dilatih untuk suara orang: musik dan nyanyian bisa hilang. Pakai mesin Klasik untuk itu.
+- Suara orang lain di latar tidak dipisahkan. Dengkuran yang menumpuk di atas ucapan biasanya masih tersisa.
+- Video utuh hanya untuk MP4/MOV biasa. WebM dan MP4 terfragmentasi keluar sebagai audio. Potong jeda dan potong awal/akhir tidak berlaku untuk video.
+- Hasil antrean hilang kalau aplikasi ditutup; ZIP maksimal 4 GB.
+- 15–30 menit diproses mono; lebih dari 30 menit mono 24 kHz.
 
-Pengurangan noise tidak bisa membuat rekaman benar-benar bersih. Noise yang stabil (desis, dengung, kipas) paling mudah dikurangi; suara lain yang berubah-ubah (orang bicara, musik) tidak bisa dipisahkan. Dengkuran biasanya hanya berkurang, tidak hilang total.
+## Link Form masukan
+Isi `LINK_MASUKAN` di [tautan.js](tautan.js) (satu-satunya tempat, harus `https://`). Selama kosong, tautan "Kirim masukan" tersembunyi di halaman utama dan panduan.
+
+## Pembaruan versi
+Naikkan `CACHE` di `sw.js` setiap ada berkas berubah. Ganti `CACHE_AI` (`mesin-ai.js`) dan `AI` (`sw.js`) hanya kalau isi folder `ai/` berubah.
 
 ## Lisensi
-
-Kode aplikasi © Amajing Labs. Encoder MP3 memakai **lamejs** (LGPL-3.0), disertakan tanpa perubahan sebagai file terpisah `lib/lame.min.js`. Rincian: [lisensi/](lisensi/).
+Kode aplikasi © Amajing Labs. DeepFilterNet3 (MIT/Apache-2.0), ONNX Runtime Web (MIT), lamejs (LGPL-3.0). Rincian: [lisensi/](lisensi/).
 
 ---
 Dibuat oleh **Amajing Labs** · [Saweria](https://saweria.co/amajinglabs)

@@ -1,7 +1,7 @@
 {
   "name": "Amajing Pembersih Suara",
   "short_name": "Pembersih Suara",
-  "description": "Kurangi desis, dengung, dan dengkuran di rekaman audio. Diproses di perangkat sendiri, file tidak di-upload.",
+  "description": "Bersihkan noise di rekaman suara dengan AI yang berjalan di perangkat sendiri. File tidak di-upload.",
   "lang": "id",
   "id": "./",
   "start_url": "./",
@@ -11,6 +11,12 @@
   "background_color": "#0B1F3A",
   "theme_color": "#0B1F3A",
   "categories": ["utilities", "music", "productivity"],
+  "share_target": {
+    "action": "./terima",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "berkas", "accept": ["audio/*", "video/*", ".mp3", ".wav", ".m4a", ".ogg", ".oga", ".opus", ".aac", ".flac", ".mp4", ".mov", ".webm"] }] }
+  },
   "icons": [
     { "src": "ikon/ikon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "ikon/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
